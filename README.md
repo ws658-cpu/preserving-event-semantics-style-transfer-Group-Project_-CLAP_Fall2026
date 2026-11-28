@@ -44,8 +44,26 @@ style-transfer --version
 style-transfer --verbose --log-file logs/run.log <command>
 ```
 
-The commands are added phase by phase (data, prompts, collection, the tool,
-diagnostics, rating, analysis). Each section of this README grows with them.
+### Data
+
+The data is stored on Google Drive, not in this repository. Two commands fetch
+and check it:
+
+```bash
+style-transfer download-data   # download into data/raw/ and verify each file's fingerprint
+style-transfer prepare-data    # validate the passages and gold, export the gold to data/processed/
+```
+
+`prepare-data` prints a short report:
+
+```
+sources: 80 passages (20 dev, 60 test; 60 CoEdIT, 20 challenge)
+gold: 101 events; 21 sentences have two events
+gold sentence texts, splits, and families match the inputs
+```
+
+See [docs/DATA.md](docs/DATA.md) for where the passages come from, the
+challenge pairs, and the gold annotation fields.
 
 ## Development
 
