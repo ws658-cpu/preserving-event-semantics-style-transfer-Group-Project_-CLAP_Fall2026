@@ -265,6 +265,69 @@ def cmd_rewrite(args: argparse.Namespace) -> int:
     return 0 if all_ok else 1
 
 
+def find_outputs(runs_dir: Path, phase: str, version: str, models: list[str] | None) -> list[Path]:
+    """Find the ``outputs.csv`` of every run of a phase.
+
+    Args:
+        runs_dir: The folder holding the runs.
+        phase: ``pilot``, ``dev``, or ``test``.
+        version: The prompt version of the runs.
+        models: Only these model keys; ``None`` means every model with that run.
+
+    Returns:
+        The paths, sorted by model.
+
+    Raises:
+        FileNotFoundError: If no run is found.
+    """
+    if models:
+        candidates = [runs_dir / m / f"{phase}__{version}" / "outputs.csv" for m in models]
+        missing = [str(p) for p in candidates if not p.exists()]
+        if missing:
+            raise FileNotFoundError(f"no outputs.csv at {missing}")
+        return candidates
+    found = sorted(runs_dir.glob(f"*/{phase}__{version}/outputs.csv"))
+    if not found:
+        raise FileNotFoundError(
+            f"no {phase}__{version} runs in {runs_dir}; run `style-transfer download-runs`"
+        )
+    return found
+
+
+def cmd_diagnostics(args: argparse.Namespace) -> int:
+    """Compute the automatic diagnostics of a phase for every model.
+
+    Args:
+        args: Parsed arguments (``phase``, ``models``, ``runs_dir``, ``data_dir``,
+            ``out_dir``, ``prompt_version``).
+
+    Returns:
+        The exit code.
+    """
+    import pandas as pd
+
+    from .data import DataPaths, load_sources
+    from .diagnostics import Diagnostician, copy_rates_by_source_type, summarize_diagnostics
+    from .prompts import PromptSet
+
+    version = PromptSet(args.prompt_version).version
+    outputs = find_outputs(Path(args.runs_dir), args.phase, version, args.models)
+    sources = load_sources(DataPaths(Path(args.data_dir)).sources)
+    out_dir = Path(args.out_dir)
+    table = out_dir / f"diagnostics_{args.phase}.csv"
+    Diagnostician(sources).run(outputs, table)
+    summary = summarize_diagnostics(table)
+    summary.to_csv(out_dir / f"diagnostics_summary_{args.phase}.csv", index=False)
+    copies = copy_rates_by_source_type(table, sources)
+    copies.to_csv(out_dir / f"copy_rates_by_source_type_{args.phase}.csv", index=False)
+    with pd.option_context("display.width", 200, "display.max_columns", 20):
+        print(summary.to_string(index=False))
+        print()
+        print(copies.to_string(index=False))
+    logger.info("tables written to %s", out_dir)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Create the argument parser with the global options and all commands.
 
@@ -373,6 +436,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--show-plan", action="store_true", help="also print the internal plan")
     p.add_argument("--json", action="store_true", help="print the full result as JSON")
     p.set_defaults(func=cmd_rewrite)
+
+    p = commands.add_parser(
+        "diagnostics", parents=[data_dir, version], help="automatic diagnostics of a phase for every model"
+    )
+    p.add_argument("--phase", choices=["pilot", "dev", "test"], required=True)
+    p.add_argument("--models", nargs="+", help="only these model keys (default: every model)")
+    p.add_argument("--runs-dir", default="runs", help="folder holding the runs (default: runs)")
+    p.add_argument(
+        "--out-dir",
+        default="results/diagnostics",
+        help="where to write the tables (default: results/diagnostics)",
+    )
+    p.set_defaults(func=cmd_diagnostics)
     return parser
 
 
