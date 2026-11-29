@@ -1,0 +1,56 @@
+# Preserving Event Meaning in English Text Style Transfer
+
+**Team:** Bailasan Zaina, Christabel Ekeocha, Whitney Syriaque
+(DSAN 5400, Georgetown University)
+
+## Aim
+
+Style rewriting tools make text plainer or more professional, but a fluent
+rewrite can change the meaning: a dropped "not", a swapped participant, or
+"must" turned into "may". This package does two things:
+
+1. **A tool:** give it a short English passage and a target style (plain or
+   professional) and it returns a rewrite that keeps every stated event,
+   participant, negation, modality, time, and quantity.
+2. **An experiment:** it compares three ways of producing the rewrite with
+   large language models:
+   - **A, direct:** rewrite in one step.
+   - **B, fact list:** list the facts in prose, then rewrite from the list.
+   - **C, event record:** extract a structured JSON event record, then rewrite
+     from the record.
+
+**Research question:** does a structured event plan (C) reduce meaning errors
+compared with direct rewriting (A) and an equally budgeted prose plan (B)?
+
+## Installation
+
+```bash
+git clone <repository URL>
+cd <repository folder>
+conda env create -f environment.yml
+conda activate style-transfer
+```
+
+Qwen and Llama runs also need the Hugging Face extras (a GPU is recommended):
+
+```bash
+pip install -e ".[hf]"
+```
+
+## Usage
+
+```bash
+style-transfer --version
+style-transfer --verbose --log-file logs/run.log <command>
+```
+
+The commands are added phase by phase (data, prompts, collection, the tool,
+diagnostics, rating, analysis). Each section of this README grows with them.
+
+## Development
+
+```bash
+pytest                 # run the test suite
+ruff check .           # lint
+ruff format .          # format
+```

@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Data and results are downloaded from Google Drive, never committed
+data/
+runs/
+results/
+
+# Logs
+logs/
+*.log
+
+# Secrets and private files
+.env
+*api_key*
+**/PRIVATE_*
+
+# macOS
+.DS_Store
