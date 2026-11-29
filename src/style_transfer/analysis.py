@@ -529,6 +529,7 @@ def markdown_table(df: pd.DataFrame, percent: tuple[str, ...] = ()) -> str:
     """
 
     def cell(column: str, value: object) -> str:
+        """Format one cell: blank for missing, percentages where asked, three significant digits."""
         if isinstance(value, float) and np.isnan(value):
             return ""
         if column in percent and isinstance(value, (int, float)):

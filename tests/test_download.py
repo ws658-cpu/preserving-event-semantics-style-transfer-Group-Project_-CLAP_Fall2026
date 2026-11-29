@@ -34,12 +34,14 @@ class FakeDrive:
 
 
 def test_sha256_file(tmp_path):
+    """Sha256 file."""
     path = tmp_path / "f"
     path.write_bytes(CONTENT)
     assert sha256_file(path) == hashlib.sha256(CONTENT).hexdigest()
 
 
 def test_download_verifies_and_saves(tmp_path):
+    """Download verifies and saves."""
     drive = FakeDrive()
     paths = download_files(tmp_path / "raw", files=(GOOD,), downloader=drive)
     assert paths == [tmp_path / "raw" / "file.txt"]
@@ -47,6 +49,7 @@ def test_download_verifies_and_saves(tmp_path):
 
 
 def test_verified_files_are_not_downloaded_again(tmp_path):
+    """Verified files are not downloaded again."""
     drive = FakeDrive()
     download_files(tmp_path, files=(GOOD,), downloader=drive)
     download_files(tmp_path, files=(GOOD,), downloader=drive)
@@ -56,6 +59,7 @@ def test_verified_files_are_not_downloaded_again(tmp_path):
 
 
 def test_changed_local_file_is_replaced(tmp_path):
+    """Changed local file is replaced."""
     (tmp_path / "file.txt").write_bytes(b"edited by hand")
     drive = FakeDrive()
     download_files(tmp_path, files=(GOOD,), downloader=drive)
@@ -63,6 +67,7 @@ def test_changed_local_file_is_replaced(tmp_path):
 
 
 def test_wrong_fingerprint_is_rejected_and_nothing_is_kept(tmp_path):
+    """Wrong fingerprint is rejected and nothing is kept."""
     with pytest.raises(ValueError, match="does not match"):
         download_files(tmp_path, files=(GOOD,), downloader=FakeDrive(b"something else"))
     assert list(tmp_path.iterdir()) == []
@@ -85,6 +90,7 @@ def drive_listing(model_key, run_name="pilot__v2", skip=None):
 
 
 def test_register_runs_records_drive_ids_and_fingerprints(tmp_path):
+    """Register runs records drive IDs and fingerprints."""
     make_run(tmp_path / "runs", "qwen")
     registry = tmp_path / "registry.json"
     entries = register_runs(tmp_path / "runs", "qwen", registry, drive_listing("qwen"))
@@ -95,6 +101,7 @@ def test_register_runs_records_drive_ids_and_fingerprints(tmp_path):
 
 
 def test_registering_again_replaces_only_that_models_entries(tmp_path):
+    """Registering again replaces only that models entries."""
     make_run(tmp_path / "runs", "qwen")
     make_run(tmp_path / "runs", "llama")
     registry = tmp_path / "registry.json"
@@ -106,6 +113,7 @@ def test_registering_again_replaces_only_that_models_entries(tmp_path):
 
 
 def test_register_runs_requires_the_upload(tmp_path):
+    """Register runs requires the upload."""
     make_run(tmp_path / "runs", "qwen")
     with pytest.raises(ValueError, match="upload it first"):
         register_runs(
@@ -116,18 +124,21 @@ def test_register_runs_requires_the_upload(tmp_path):
 
 
 def test_registered_runs_download_into_their_folders(tmp_path):
+    """Registered runs download into their folders."""
     files = (RemoteFile("qwen/pilot__v2/attempts.jsonl", "id", GOOD.sha256, "x"),)
     download_files(tmp_path / "runs", files=files, downloader=FakeDrive())
     assert (tmp_path / "runs" / "qwen" / "pilot__v2" / "attempts.jsonl").read_bytes() == CONTENT
 
 
 def test_the_registry_lists_the_gemini_runs():
+    """The registry lists the gemini runs."""
     names = [f.name for f in load_run_files()]
     for phase in ("pilot__v2", "dev__v2", "test__v2"):
         assert all(f"gemini_api/{phase}/{n}" in names for n in RUN_FILE_NAMES)
 
 
 def test_register_ratings_records_the_three_rating_files(tmp_path):
+    """Register ratings records the three rating files."""
     folder = tmp_path / "ratings" / "qwen" / "test"
     folder.mkdir(parents=True)
     names = rating_file_names("qwen", "test")

@@ -15,6 +15,7 @@ from style_transfer.data import (
 
 
 def test_valid_sources_load_in_order_with_dev_test_split(data_paths):
+    """Valid sources load in order with dev test split."""
     sources = load_sources(data_paths.sources)
     assert len(sources) == 80
     assert sources[0].source_id == "C01" and sources[0].split == "test"
@@ -24,6 +25,7 @@ def test_valid_sources_load_in_order_with_dev_test_split(data_paths):
 
 
 def test_missing_sources_file_tells_the_user_to_download(tmp_path):
+    """Missing sources file tells the user to download."""
     with pytest.raises(FileNotFoundError, match="download-data"):
         load_sources(tmp_path / "missing.jsonl")
 
@@ -43,6 +45,7 @@ def test_missing_sources_file_tells_the_user_to_download(tmp_path):
     ],
 )
 def test_sources_breaking_the_design_are_rejected(tmp_path, source_rows, change, message):
+    """Sources breaking the design are rejected."""
     change(source_rows)
     path = tmp_path / "inputs.jsonl"
     write_sources(path, source_rows)
@@ -51,6 +54,7 @@ def test_sources_breaking_the_design_are_rejected(tmp_path, source_rows, change,
 
 
 def test_unknown_split_is_rejected(tmp_path, source_rows):
+    """Unknown split is rejected."""
     source_rows[0]["proposed_split"] = "validation"
     path = tmp_path / "inputs.jsonl"
     write_sources(path, source_rows)
@@ -59,6 +63,7 @@ def test_unknown_split_is_rejected(tmp_path, source_rows):
 
 
 def test_source_text_is_not_modified(tmp_path, source_rows):
+    """Source text is not modified."""
     source_rows[0]["input_text"] = "  Spaces  stay   as   they are. "
     path = tmp_path / "inputs.jsonl"
     write_sources(path, source_rows)
@@ -66,6 +71,7 @@ def test_source_text_is_not_modified(tmp_path, source_rows):
 
 
 def test_gold_reads_events_and_unstated_fields(data_paths):
+    """Gold reads events and unstated fields."""
     events = read_gold(data_paths.gold_xlsx, load_sources(data_paths.sources))
     assert len(events) == 101
     first = events[0]
@@ -86,6 +92,7 @@ def test_gold_reads_events_and_unstated_fields(data_paths):
     ],
 )
 def test_gold_problems_are_reported(data_paths, source_rows, change, message):
+    """Gold problems are reported."""
     rows = gold_rows(source_rows)
     change(rows)
     write_gold(data_paths.gold_xlsx, rows)
@@ -94,12 +101,14 @@ def test_gold_problems_are_reported(data_paths, source_rows, change, message):
 
 
 def test_gold_needs_the_final_gold_sheet(data_paths, source_rows):
+    """Gold needs the final gold sheet."""
     write_gold(data_paths.gold_xlsx, gold_rows(source_rows), sheet="Review trail")
     with pytest.raises(ValueError, match="no sheet 'Final gold'"):
         read_gold(data_paths.gold_xlsx, load_sources(data_paths.sources))
 
 
 def test_prepare_data_exports_csv_and_jsonl_that_load_back(data_paths):
+    """Prepare data exports CSV and JSON Lines that load back."""
     report = prepare_data(data_paths)
     assert report[0].startswith("sources: 80 passages (20 dev, 60 test; 60 CoEdIT, 20 challenge)")
     assert "21 sentences have two events" in report[1]
@@ -111,12 +120,14 @@ def test_prepare_data_exports_csv_and_jsonl_that_load_back(data_paths):
 
 
 def test_load_gold_before_prepare_tells_the_user_what_to_run(tmp_path):
+    """Load gold before prepare tells the user what to run."""
     with pytest.raises(FileNotFoundError, match="prepare-data"):
         load_gold(DataPaths(tmp_path).gold_csv)
 
 
 @pytest.mark.skipif(not DataPaths().sources.exists(), reason="real data not downloaded")
 def test_real_data_follows_the_design():
+    """Real data follows the design."""
     report = prepare_data(DataPaths())
     assert report[0].startswith("sources: 80 passages")
     assert "101 events" in report[1]

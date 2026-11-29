@@ -103,6 +103,7 @@ def read_table(path: Path) -> list[dict]:
         header = [str(h) for h in rows[0]]
 
         def text(value: object) -> str:
+            """Turn one Excel cell into text: empty for blank, whole numbers without a decimal point."""
             if value is None:
                 return ""
             if isinstance(value, float) and value.is_integer():

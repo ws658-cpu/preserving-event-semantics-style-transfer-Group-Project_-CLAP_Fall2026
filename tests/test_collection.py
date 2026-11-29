@@ -71,6 +71,7 @@ def read_outputs(run):
     "phase, n_tasks, n_prompts", [("pilot", 6, 10), ("dev", 120, 200), ("test", 360, 600)]
 )
 def test_task_list_sizes(sources, phase, n_tasks, n_prompts):
+    """Task list sizes."""
     tasks = build_tasks("m", phase, sources, 5400, "C38")
     assert len(tasks) == n_tasks
     assert sum(1 if t.strategy == "A" else 2 for t in tasks) == n_prompts
@@ -78,6 +79,7 @@ def test_task_list_sizes(sources, phase, n_tasks, n_prompts):
 
 
 def test_task_order_is_shuffled_but_reproducible(sources):
+    """Task order is shuffled but reproducible."""
     first = [t.task_id for t in build_tasks("m", "dev", sources, 5400, "C38")]
     assert first == [t.task_id for t in build_tasks("m", "dev", sources, 5400, "C38")]
     assert first != [t.task_id for t in build_tasks("m", "dev", sources, 1, "C38")]
@@ -85,6 +87,7 @@ def test_task_order_is_shuffled_but_reproducible(sources):
 
 
 def test_pilot_passage_must_come_from_the_development_set(sources):
+    """Pilot passage must come from the development set."""
     with pytest.raises(ValueError, match="development source"):
         build_tasks("m", "pilot", sources, 5400, "C60")
     with pytest.raises(ValueError, match="phase must be one of"):
@@ -92,12 +95,14 @@ def test_pilot_passage_must_come_from_the_development_set(sources):
 
 
 def test_new_run_lists_every_task_as_not_collected(pilot):
+    """New run lists every task as not collected."""
     rows = read_outputs(pilot)
     assert len(rows) == 6 and {r["collection_status"] for r in rows} == {"not_collected"}
     assert (pilot.dir / "run_manifest.json").exists()
 
 
 def test_complete_pilot_run(pilot):
+    """Complete pilot run."""
     summary = run_with_backend(pilot, FakeModel(), "fake")
     assert summary["complete"] == 6 and summary["submissions_recorded"] == 10
     rows = read_outputs(pilot)
@@ -111,6 +116,7 @@ def test_complete_pilot_run(pilot):
 
 
 def test_rewrite_prompt_contains_the_models_own_plan(pilot):
+    """Rewrite prompt contains the models own plan."""
     run_with_backend(pilot, FakeModel(), "fake")
     for row in read_outputs(pilot):
         if row["strategy"] in ("B", "C"):
@@ -118,6 +124,7 @@ def test_rewrite_prompt_contains_the_models_own_plan(pilot):
 
 
 def test_invalid_plan_falls_back_to_direct_rewriting_without_retry(pilot):
+    """Invalid plan falls back to direct rewriting without retry."""
     run_with_backend(pilot, FakeModel(invalid_plans=True), "fake")
     rows = [r for r in read_outputs(pilot) if r["strategy"] == "C"]
     assert all(r["fallback_used"] == "True" and r["plan_status"] == "invalid_plan" for r in rows)
@@ -127,6 +134,7 @@ def test_invalid_plan_falls_back_to_direct_rewriting_without_retry(pilot):
 
 
 def test_connection_error_is_recorded_and_retried(pilot):
+    """Connection error is recorded and retried."""
     run_with_backend(pilot, FakeModel(fail_first=1), "fake")
     first = pilot.attempts[0]
     assert first["status"] == "interface_error" and "connection reset" in first["note"]
@@ -135,6 +143,7 @@ def test_connection_error_is_recorded_and_retried(pilot):
 
 
 def test_two_failed_attempts_mark_the_task_failed(pilot):
+    """Two failed attempts mark the task failed."""
     run_with_backend(pilot, lambda prompt: "", "fake", max_requests=2)
     summary = pilot.summary()
     assert summary["failed"] == 1
@@ -145,6 +154,7 @@ def test_two_failed_attempts_mark_the_task_failed(pilot):
 
 
 def test_status_reported_by_the_connection_is_kept(pilot):
+    """Status reported by the connection is kept."""
     run_with_backend(
         pilot, lambda prompt: {"text": "Ana", "status": "truncated", "extra": {"n": 1}}, "fake", 1
     )
@@ -153,7 +163,10 @@ def test_status_reported_by_the_connection_is_kept(pilot):
 
 
 def test_pause_stops_without_recording(pilot):
+    """Pause stops without recording."""
+
     def quota_used_up(prompt):
+        """Quota used up."""
         raise PauseCollection("daily quota used up")
 
     run_with_backend(pilot, quota_used_up, "fake")
@@ -161,6 +174,7 @@ def test_pause_stops_without_recording(pilot):
 
 
 def test_stopped_run_resumes_where_it_ended(pilot, sources):
+    """Stopped run resumes where it ended."""
     run_with_backend(pilot, FakeModel(), "fake", max_requests=4)
     reopened = CollectionRun("fake", "pilot", sources, runs_dir=pilot.dir.parents[1])
     assert len(reopened.attempts) == 4
@@ -170,6 +184,7 @@ def test_stopped_run_resumes_where_it_ended(pilot, sources):
 
 
 def test_a_response_cannot_be_saved_twice(pilot):
+    """A response cannot be saved twice."""
     request = pilot.next_request()
     pilot.submit(request.prompt_id, "Ana did not call.")
     with pytest.raises(ValueError):
@@ -177,6 +192,7 @@ def test_a_response_cannot_be_saved_twice(pilot):
 
 
 def test_submit_needs_a_session_and_a_known_status(sources, tmp_path):
+    """Submit needs a session and a known status."""
     run = CollectionRun("fake", "pilot", sources, runs_dir=tmp_path)
     request = run.next_request()
     with pytest.raises(RuntimeError, match="session"):
@@ -191,6 +207,7 @@ def test_submit_needs_a_session_and_a_known_status(sources, tmp_path):
 
 
 def test_test_phase_requires_frozen_unchanged_prompts(sources, tmp_path):
+    """Test phase requires frozen unchanged prompts."""
     shutil.copytree(TEMPLATES_DIR / "v1", tmp_path / "vtest")
     prompts = PromptSet("vtest", tmp_path)
     with pytest.raises(RuntimeError, match="not frozen"):
@@ -201,6 +218,7 @@ def test_test_phase_requires_frozen_unchanged_prompts(sources, tmp_path):
 
 
 def test_prompts_changed_after_collection_started_are_refused(sources, tmp_path):
+    """Prompts changed after collection started are refused."""
     shutil.copytree(TEMPLATES_DIR / "v1", tmp_path / "vtest")
     run = CollectionRun("fake", "pilot", sources, tmp_path / "runs", prompts=PromptSet("vtest", tmp_path))
     run.start_session("fake-model", backend="fake")
@@ -211,6 +229,7 @@ def test_prompts_changed_after_collection_started_are_refused(sources, tmp_path)
 
 
 def test_run_folder_for_another_task_list_is_refused(pilot, sources):
+    """Run folder for another task list is refused."""
     run_with_backend(pilot, FakeModel(), "fake", max_requests=1)
     manifest = pilot.dir / "run_manifest.json"
     data = json.loads(manifest.read_text(encoding="utf-8"))
@@ -221,6 +240,7 @@ def test_run_folder_for_another_task_list_is_refused(pilot, sources):
 
 
 def test_attempts_are_saved_with_prompt_and_response_fingerprints(pilot):
+    """Attempts are saved with prompt and response fingerprints."""
     run_with_backend(pilot, FakeModel(), "fake", max_requests=1)
     lines = (pilot.dir / "attempts.jsonl").read_text(encoding="utf-8").splitlines()
     record = json.loads(lines[0])

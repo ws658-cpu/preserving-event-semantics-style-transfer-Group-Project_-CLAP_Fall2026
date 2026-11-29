@@ -61,6 +61,7 @@ def save(rows, path):
 
 
 def test_sheet_hides_the_strategy_and_mapping_reveals_it(sheet):
+    """Sheet hides the strategy and mapping reveals it."""
     rows = read_table(sheet["csv"])
     assert len(rows) == 6 and set(rows[0]) == set(SHEET_COLUMNS)
     assert "strategy" not in rows[0] and all(r["rater_id"] == "tester" for r in rows)
@@ -70,6 +71,7 @@ def test_sheet_hides_the_strategy_and_mapping_reveals_it(sheet):
 
 
 def test_sheet_is_reproducible_and_shuffled(sheet, pilot_outputs, tmp_path):
+    """Sheet is reproducible and shuffled."""
     again = build_rating_sheet(pilot_outputs, tmp_path / "again", "tester")
     assert sheet["csv"].read_text(encoding="utf-8") == again["csv"].read_text(encoding="utf-8")
     ids = [r["blind_id"] for r in read_table(sheet["csv"])]
@@ -77,6 +79,7 @@ def test_sheet_is_reproducible_and_shuffled(sheet, pilot_outputs, tmp_path):
 
 
 def test_excel_sheet_has_drop_downs_and_instructions(sheet):
+    """Excel sheet has drop downs and instructions."""
     workbook = load_workbook(sheet["xlsx"])
     ratings = workbook["ratings"]
     assert [c.value for c in ratings[1]] == SHEET_COLUMNS
@@ -85,6 +88,7 @@ def test_excel_sheet_has_drop_downs_and_instructions(sheet):
 
 
 def test_outputs_not_collected_are_listed_in_the_mapping_only(pilot_outputs, tmp_path):
+    """Outputs not collected are listed in the mapping only."""
     rows = read_table(pilot_outputs)
     rows[0]["collection_status"] = "failed"
     edited = tmp_path / "edited.csv"
@@ -95,6 +99,7 @@ def test_outputs_not_collected_are_listed_in_the_mapping_only(pilot_outputs, tmp
 
 
 def test_sheet_covers_one_model_and_phase(pilot_outputs, tmp_path):
+    """Sheet covers one model and phase."""
     rows = read_table(pilot_outputs)
     rows[0]["model_key"] = "other"
     mixed = tmp_path / "mixed.csv"
@@ -104,10 +109,12 @@ def test_sheet_covers_one_model_and_phase(pilot_outputs, tmp_path):
 
 
 def test_empty_sheet_reports_rows_not_rated(sheet):
+    """Empty sheet reports rows not rated."""
     assert check_rating_sheet(sheet["csv"], sheet["mapping"]) == ["6 of 6 outputs are not rated yet"]
 
 
 def test_complete_valid_sheet_has_no_problems(sheet, tmp_path):
+    """Complete valid sheet has no problems."""
     rows = fill(read_table(sheet["csv"]))
     assert check_rating_sheet(save(rows, tmp_path / "filled.csv"), sheet["mapping"]) == []
 
@@ -123,6 +130,7 @@ def test_complete_valid_sheet_has_no_problems(sheet, tmp_path):
     ],
 )
 def test_sheet_problems_are_reported(sheet, tmp_path, change, problem):
+    """Sheet problems are reported."""
     rows = fill(read_table(sheet["csv"]))
     change(rows[0])
     problems = check_rating_sheet(save(rows, tmp_path / "filled.csv"), sheet["mapping"])
@@ -130,6 +138,7 @@ def test_sheet_problems_are_reported(sheet, tmp_path, change, problem):
 
 
 def test_changed_or_duplicated_blind_ids_are_reported(sheet, tmp_path):
+    """Changed or duplicated blind IDs are reported."""
     rows = fill(read_table(sheet["csv"]))
     rows[1]["blind_id"] = rows[0]["blind_id"]
     problems = check_rating_sheet(save(rows, tmp_path / "filled.csv"), sheet["mapping"])
@@ -137,6 +146,7 @@ def test_changed_or_duplicated_blind_ids_are_reported(sheet, tmp_path):
 
 
 def test_filled_excel_sheet_reads_like_csv(sheet):
+    """Filled excel sheet reads like CSV."""
     workbook = load_workbook(sheet["xlsx"])
     ratings = workbook["ratings"]
     columns = [c.value for c in ratings[1]]
@@ -152,12 +162,14 @@ def test_filled_excel_sheet_reads_like_csv(sheet):
 
 
 def test_plan_review_with_no_failures_is_empty(sheet, pilot_outputs, tmp_path):
+    """Plan review with no failures is empty."""
     filled = save(fill(read_table(sheet["csv"])), tmp_path / "filled.csv")
     assert build_plan_review_sheet(filled, sheet["mapping"], pilot_outputs, tmp_path / "review.csv") == 0
     assert (tmp_path / "review.xlsx").exists()
 
 
 def test_plan_review_lists_failed_b_and_c_outputs_only(sheet, pilot_outputs, tmp_path):
+    """Plan review lists failed B and C outputs only."""
     rows = fill(read_table(sheet["csv"]), semantic="fail", errors=["negation_error"], notes="dropped not")
     filled = save(rows, tmp_path / "filled.csv")
     out = tmp_path / "plan_review.csv"
@@ -169,6 +181,7 @@ def test_plan_review_lists_failed_b_and_c_outputs_only(sheet, pilot_outputs, tmp
 
 
 def test_gold_reference_lists_only_the_chosen_passages(data_paths, tmp_path):
+    """Gold reference lists only the chosen passages."""
     prepare_data(data_paths)
     path = export_gold_reference(load_gold(data_paths.gold_csv), tmp_path, {"C38", "C21"})
     text = path.read_text(encoding="utf-8")
@@ -177,6 +190,7 @@ def test_gold_reference_lists_only_the_chosen_passages(data_paths, tmp_path):
 
 
 def test_cli_rating_workflow(data_paths, pilot_outputs, tmp_path):
+    """CLI rating workflow."""
     prepare_data(data_paths)
     base = ["--data-dir", str(data_paths.root), "--runs-dir", str(tmp_path / "runs")]
     base += ["--out-dir", str(tmp_path / "ratings")]

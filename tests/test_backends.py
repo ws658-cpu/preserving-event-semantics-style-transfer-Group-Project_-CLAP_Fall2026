@@ -49,6 +49,7 @@ def no_sleep(monkeypatch):
 
 
 def test_gemini_sends_fixed_settings_and_reports_details():
+    """Gemini sends fixed settings and reports details."""
     backend = gemini([FakeInteraction("Ana did not call.")])
     result = backend("PROMPT")
     assert result["text"] == "Ana did not call." and result["status"] is None
@@ -65,10 +66,12 @@ def test_gemini_sends_fixed_settings_and_reports_details():
     [("incomplete", "truncated"), ("failed", "interface_error"), ("cancelled", "interface_error")],
 )
 def test_gemini_api_statuses_are_translated(api_status, status):
+    """Gemini API statuses are translated."""
     assert gemini([FakeInteraction("cut", api_status)])("PROMPT")["status"] == status
 
 
 def test_gemini_server_error_is_waited_out_and_recorded():
+    """Gemini server error is waited out and recorded."""
     server_error = errors.APIError(503, {"error": {"message": "overloaded"}})
     result = gemini([server_error, FakeInteraction("Ana did not call.")])("PROMPT")
     assert result["text"] == "Ana did not call."
@@ -76,6 +79,7 @@ def test_gemini_server_error_is_waited_out_and_recorded():
 
 
 def test_gemini_quota_pauses_the_run_without_recording(data_paths, tmp_path):
+    """Gemini quota pauses the run without recording."""
     quota = errors.APIError(429, {"error": {"message": "quota"}})
     backend = gemini([quota, quota])
     with pytest.raises(PauseCollection):
@@ -87,6 +91,7 @@ def test_gemini_quota_pauses_the_run_without_recording(data_paths, tmp_path):
 
 
 def test_gemini_other_errors_become_interface_errors(data_paths, tmp_path):
+    """Gemini other errors become interface errors."""
     bad_request = errors.APIError(400, {"error": {"message": "bad request"}})
     run = CollectionRun("fake", "pilot", load_sources(data_paths.sources), runs_dir=tmp_path)
     run.start_session("fake", backend="gemini_api")
@@ -95,6 +100,7 @@ def test_gemini_other_errors_become_interface_errors(data_paths, tmp_path):
 
 
 def test_gemini_without_a_key_explains_what_to_do(monkeypatch, tmp_path):
+    """Gemini without a key explains what to do."""
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.setattr(backends, "GEMINI_KEY_FILE", tmp_path / "no_key")
     with pytest.raises(RuntimeError, match="no Gemini API key"):
@@ -102,6 +108,7 @@ def test_gemini_without_a_key_explains_what_to_do(monkeypatch, tmp_path):
 
 
 def test_gemini_key_is_read_from_the_environment_first(monkeypatch, tmp_path):
+    """Gemini key is read from the environment first."""
     key_file = tmp_path / "key"
     key_file.write_text("from-file\n", encoding="utf-8")
     monkeypatch.setattr(backends, "GEMINI_KEY_FILE", key_file)
@@ -112,6 +119,7 @@ def test_gemini_key_is_read_from_the_environment_first(monkeypatch, tmp_path):
 
 
 def test_gemini_settings_describe_the_requests():
+    """Gemini settings describe the requests."""
     settings = gemini([]).settings()
     assert settings["model_requested"] == "gemini-4-hydrogen" and settings["store"] is False
     assert settings["sdk"].startswith("google-genai")
@@ -160,17 +168,20 @@ def hf(new_tokens, max_new_tokens=3):
 
 
 def test_hf_answer_that_ends_normally():
+    """Hugging Face answer that ends normally."""
     result = hf([9, 9, 2])("PROMPT")
     assert result["text"] == "9 9" and result["status"] is None
     assert result["extra"] == {"input_tokens": 3, "new_tokens": 3, "hit_max_new_tokens": False}
 
 
 def test_hf_answer_cut_off_at_the_limit_is_truncated():
+    """Hugging Face answer cut off at the limit is truncated."""
     result = hf([9, 9, 9, 9])("PROMPT")
     assert result["status"] == "truncated" and result["extra"]["hit_max_new_tokens"]
 
 
 def test_hf_settings_record_decoding_and_versions():
+    """Hugging Face settings record decoding and versions."""
     settings = hf([2]).settings()
     assert settings["decoding"] == "greedy (do_sample=False)" and settings["max_new_tokens"] == 3
     assert settings["model_id"] == "fake/model" and "transformers_version" in settings

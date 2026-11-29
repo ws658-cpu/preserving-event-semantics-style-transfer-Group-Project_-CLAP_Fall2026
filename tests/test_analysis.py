@@ -76,11 +76,13 @@ def rated(data_paths, tmp_path):
 
 
 def test_rated_models_finds_filled_sheets(rated):
+    """Rated models finds filled sheets."""
     assert rated_models(rated["ratings_dir"], "dev") == ["fake"]
     assert rated_models(rated["ratings_dir"], "test") == []
 
 
 def test_results_join_ratings_with_strategies(rated):
+    """Results join ratings with strategies."""
     results = load_results(rated["ratings_dir"], ["fake"], "dev", rated["sources"])
     assert len(results) == 120 and results["collected"].all()
     by_strategy = results.groupby("strategy")["semantic_pass"].mean()
@@ -91,11 +93,13 @@ def test_results_join_ratings_with_strategies(rated):
 
 
 def test_missing_rating_files_are_reported(rated):
+    """Missing rating files are reported."""
     with pytest.raises(FileNotFoundError, match="download-ratings"):
         load_results(rated["ratings_dir"], ["other"], "dev", rated["sources"])
 
 
 def test_collection_failures_count_as_failures(rated, tmp_path):
+    """Collection failures count as failures."""
     mapping = read_table(rated["files"]["mapping"])
     mapping.append({**mapping[0], "blind_id": "", "output_id": "lost", "collection_status": "failed"})
     pd.DataFrame(mapping).to_csv(rated["files"]["mapping"], index=False)
@@ -105,6 +109,7 @@ def test_collection_failures_count_as_failures(rated, tmp_path):
 
 
 def test_summary_rates_and_scores(rated):
+    """Summary rates and scores."""
     results = load_results(rated["ratings_dir"], ["fake"], "dev", rated["sources"])
     table = summarize(results, ["model_key", "strategy"], n_boot=200).set_index("strategy")
     assert table.loc["A", "semantic_pass_rate"] == 0.0 and table.loc["B", "semantic_pass_rate"] == 1.0
@@ -114,6 +119,7 @@ def test_summary_rates_and_scores(rated):
 
 
 def test_strategy_contrasts_are_paired(rated):
+    """Strategy contrasts are paired."""
     results = load_results(rated["ratings_dir"], ["fake"], "dev", rated["sources"])
     contrasts = strategy_contrasts(results, n_boot=200)
     c_minus_a = contrasts.query(
@@ -129,6 +135,7 @@ def test_strategy_contrasts_are_paired(rated):
 
 
 def test_bootstrap_keeps_families_together():
+    """Bootstrap keeps families together."""
     df = pd.DataFrame(
         {
             "source_family": ["f1", "f1", "f2", "f2"],
@@ -142,6 +149,7 @@ def test_bootstrap_keeps_families_together():
 
 
 def test_bootstrap_difference_without_both_arms():
+    """Bootstrap difference without both arms."""
     df = pd.DataFrame(
         {"source_family": ["f"], "sentence_id": ["a"], "target_style": ["plain"], "strategy": ["A"], "m": [1]}
     )
@@ -150,17 +158,20 @@ def test_bootstrap_difference_without_both_arms():
 
 
 def test_error_counts(rated):
+    """Error counts."""
     results = load_results(rated["ratings_dir"], ["fake"], "dev", rated["sources"])
     counts = error_counts(results).set_index(["strategy", "target_style"])
     assert counts.loc[("A", "plain"), "omitted_information"] == 20 and counts.loc[("B", "plain"), "n"] == 20
 
 
 def test_markdown_table():
+    """Markdown table."""
     text = markdown_table(pd.DataFrame({"a": ["x"], "rate": [0.5]}), percent=("rate",))
     assert text.splitlines() == ["| a | rate |", "|---|---|", "| x | 50.0% |"]
 
 
 def test_full_analysis_writes_tables_figures_and_report(rated, tmp_path):
+    """Full analysis writes tables figures and report."""
     out = tmp_path / "analysis"
     tables = run_analysis(
         rated["ratings_dir"], [rated["outputs"]], ["fake"], "dev", rated["sources"], out, 200
@@ -175,6 +186,7 @@ def test_full_analysis_writes_tables_figures_and_report(rated, tmp_path):
 
 
 def test_plan_review_check(rated, tmp_path):
+    """Plan review check."""
     rows = [
         {"blind_id": "R1", **dict.fromkeys(PLAN_REVIEW_FIELDS, "")},
     ]
@@ -201,6 +213,7 @@ def test_plan_review_check(rated, tmp_path):
 
 
 def test_analysis_includes_a_filled_plan_review(rated, tmp_path):
+    """Analysis includes a filled plan review."""
     review_csv = tmp_path / "review.csv"
     assert (
         build_plan_review_sheet(
@@ -221,6 +234,7 @@ def test_analysis_includes_a_filled_plan_review(rated, tmp_path):
 
 
 def test_cli_analyze(rated, data_paths, tmp_path):
+    """CLI analyze."""
     prepare_data(data_paths)
     args = ["analyze", "--phase", "dev", "--ratings-dir", str(rated["ratings_dir"]), "--n-boot", "100"]
     args += ["--runs-dir", str(rated["outputs"].parents[2]), "--data-dir", str(data_paths.root)]
