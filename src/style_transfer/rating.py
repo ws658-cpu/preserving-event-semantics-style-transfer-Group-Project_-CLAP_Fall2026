@@ -408,3 +408,29 @@ def build_plan_review_sheet(sheet_path: Path, mapping_path: Path, outputs_csv: P
     write_xlsx(out_path.with_suffix(".xlsx"), rows, columns, PLAN_REVIEW_VALUES, PLAN_REVIEW_FIELDS)
     logger.info("%d failed B/C outputs to review in %s", len(rows), out_path)
     return len(rows)
+
+
+def check_plan_review(review_path: Path) -> list[str]:
+    """Check that a filled plan-review sheet is complete and consistent.
+
+    Args:
+        review_path: The filled plan review (CSV or Excel).
+
+    Returns:
+        A list of problems; empty when the review is ready.
+    """
+    problems = []
+    for row in read_table(review_path):
+        label = row.get("blind_id") or "(no blind_id)"
+        for field, allowed in PLAN_REVIEW_VALUES.items():
+            if row.get(field, "") not in allowed:
+                problems.append(
+                    f"{label}: {field} is {row.get(field, '')!r}; use one of {', '.join(allowed)}"
+                )
+        if row.get("plan_meaning_correct") == "no" and not row.get("plan_error_fields"):
+            problems.append(f"{label}: the plan is marked wrong; say what was wrong in plan_error_fields")
+        if row.get("plan_meaning_correct") == "yes" and row.get("error_source") in ("plan", "both"):
+            problems.append(f"{label}: the plan is marked correct but error_source blames the plan")
+        if row.get("plan_meaning_correct") == "no" and row.get("error_source") == "rewrite ignored plan":
+            problems.append(f"{label}: the plan is marked wrong but error_source says the rewrite ignored it")
+    return problems

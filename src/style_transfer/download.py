@@ -19,6 +19,7 @@ logger = logging.getLogger(__name__)
 DRIVE_FOLDER_ID = "18czxn6mX67qf-tmNS1UV3iO47o18Xxpg"
 DRIVE_FOLDER_URL = f"https://drive.google.com/drive/folders/{DRIVE_FOLDER_ID}"
 RUNS_REGISTRY = Path(str(package_files("style_transfer"))) / "config" / "runs_registry.json"
+RATINGS_REGISTRY = Path(str(package_files("style_transfer"))) / "config" / "ratings_registry.json"
 RUN_FILE_NAMES = ("attempts.jsonl", "sessions.jsonl", "run_manifest.json", "outputs.csv", "attempts.csv")
 
 
@@ -169,6 +170,56 @@ def download_files(
     return paths
 
 
+def register_files(
+    local_root: Path,
+    drive_prefix: str,
+    relative_paths: list[str],
+    owner: str,
+    description: str,
+    registry: Path,
+    lister: DriveLister = gdown_list,
+    folder_id: str = DRIVE_FOLDER_ID,
+) -> list[RemoteFile]:
+    """Add uploaded files to a registry so others can download them.
+
+    Each file must exist locally under ``local_root`` and on Drive under
+    ``<drive_prefix>/``. It is matched with its Drive ID, fingerprinted from the
+    local copy, and written to the registry; earlier entries starting with
+    ``<owner>/`` are replaced.
+
+    Args:
+        local_root: The local folder the paths are relative to.
+        drive_prefix: The Drive folder that mirrors ``local_root`` (``runs`` or ``ratings``).
+        relative_paths: The files, relative to ``local_root``.
+        owner: The first path part shared by the entries to replace (the model key).
+        description: Description stored with each entry.
+        registry: The registry file.
+        lister: Function that lists the Drive folder.
+        folder_id: The shared Drive folder ID.
+
+    Returns:
+        The registered files.
+
+    Raises:
+        ValueError: If a file is missing locally or on Drive.
+    """
+    on_drive = {path: drive_id for drive_id, path in lister(folder_id)}
+    new_entries = []
+    for relative in relative_paths:
+        local = local_root / relative
+        if not local.exists():
+            raise ValueError(f"{local} is missing locally")
+        drive_id = on_drive.get(f"{drive_prefix}/{relative}")
+        if drive_id is None:
+            raise ValueError(f"{drive_prefix}/{relative} is not in the shared Drive folder; upload it first")
+        new_entries.append(RemoteFile(relative, drive_id, sha256_file(local), description))
+    kept = [f for f in load_run_files(registry) if not f.name.startswith(f"{owner}/")]
+    entries = sorted(kept + new_entries, key=lambda f: f.name)
+    registry.write_text(json.dumps([asdict(f) for f in entries], indent=2) + "\n", encoding="utf-8")
+    logger.info("registered %d files for %s in %s", len(new_entries), owner, registry.name)
+    return new_entries
+
+
 def register_runs(
     runs_dir: Path,
     model_key: str,
@@ -179,9 +230,7 @@ def register_runs(
     """Add one model's uploaded runs to the registry so others can download them.
 
     Every run folder of the model in ``runs_dir`` must have been uploaded to
-    ``runs/<model_key>/<run folder>/`` in the shared Drive folder. Each file is
-    matched with its Drive ID, fingerprinted from the local copy, and written
-    to the registry; earlier entries for the same model are replaced.
+    ``runs/<model_key>/<run folder>/`` in the shared Drive folder.
 
     Args:
         runs_dir: The local runs folder.
@@ -200,22 +249,52 @@ def register_runs(
     run_dirs = sorted(d for d in (runs_dir / model_key).glob("*__*") if d.is_dir())
     if not run_dirs:
         raise FileNotFoundError(f"no run folders found in {runs_dir / model_key}")
-    on_drive = {path: drive_id for drive_id, path in lister(folder_id)}
-    new_entries = []
-    for run_dir in run_dirs:
-        for name in RUN_FILE_NAMES:
-            relative = f"{model_key}/{run_dir.name}/{name}"
-            local = runs_dir / relative
-            if not local.exists():
-                raise ValueError(f"{local} is missing locally")
-            drive_id = on_drive.get(f"runs/{relative}")
-            if drive_id is None:
-                raise ValueError(f"runs/{relative} is not in the shared Drive folder; upload it first")
-            new_entries.append(
-                RemoteFile(relative, drive_id, sha256_file(local), f"{model_key} {run_dir.name}")
-            )
-    kept = [f for f in load_run_files(registry) if not f.name.startswith(f"{model_key}/")]
-    entries = sorted(kept + new_entries, key=lambda f: f.name)
-    registry.write_text(json.dumps([asdict(f) for f in entries], indent=2) + "\n", encoding="utf-8")
-    logger.info("registered %d files for %s in %s", len(new_entries), model_key, registry)
-    return new_entries
+    paths = [f"{model_key}/{d.name}/{name}" for d in run_dirs for name in RUN_FILE_NAMES]
+    return register_files(runs_dir, "runs", paths, model_key, f"{model_key} run", registry, lister, folder_id)
+
+
+def rating_file_names(model_key: str, phase: str) -> list[str]:
+    """Name the shared rating files of one model and phase.
+
+    Args:
+        model_key: The model.
+        phase: The phase.
+
+    Returns:
+        The filled rating sheet, the private mapping, and the filled plan review.
+    """
+    return [
+        f"rating_sheet_{model_key}_{phase}_filled.xlsx",
+        "PRIVATE_blind_mapping.csv",
+        f"plan_review_{model_key}_{phase}_filled.xlsx",
+    ]
+
+
+def register_ratings(
+    ratings_dir: Path,
+    model_key: str,
+    phase: str,
+    registry: Path = RATINGS_REGISTRY,
+    lister: DriveLister = gdown_list,
+    folder_id: str = DRIVE_FOLDER_ID,
+) -> list[RemoteFile]:
+    """Add one model's finished ratings to the ratings registry.
+
+    The three files of ``rating_file_names`` must be in
+    ``<ratings_dir>/<model_key>/<phase>/`` and uploaded to
+    ``ratings/<model_key>/<phase>/`` in the shared Drive folder.
+
+    Args:
+        ratings_dir: The local ratings folder.
+        model_key: The model.
+        phase: The phase.
+        registry: The registry file.
+        lister: Function that lists the Drive folder.
+        folder_id: The shared Drive folder ID.
+
+    Returns:
+        The registered files.
+    """
+    paths = [f"{model_key}/{phase}/{name}" for name in rating_file_names(model_key, phase)]
+    description = f"{model_key} {phase} ratings"
+    return register_files(ratings_dir, "ratings", paths, model_key, description, registry, lister, folder_id)
