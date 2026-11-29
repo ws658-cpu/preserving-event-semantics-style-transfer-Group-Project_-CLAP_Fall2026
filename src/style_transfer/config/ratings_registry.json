@@ -1,0 +1,20 @@
+[
+  {
+    "name": "gemini_api/test/PRIVATE_blind_mapping.csv",
+    "drive_id": "1dL35ioDRl5I8ZiFhWeYiI4J1RpJN2Szu",
+    "sha256": "63156bbf47c9cda0cb41a5fc421d5f9b3735b0d523559ac45c60c9b5a972f526",
+    "description": "gemini_api test ratings"
+  },
+  {
+    "name": "gemini_api/test/plan_review_gemini_api_test_filled.xlsx",
+    "drive_id": "1Hbh7K85jIAUXZ-6Anvs7h2rlhhTNGT3Y",
+    "sha256": "7aa997f654a8390c2a1d7930c97e146db8ce96b5773195dcbd4398a729d86ded",
+    "description": "gemini_api test ratings"
+  },
+  {
+    "name": "gemini_api/test/rating_sheet_gemini_api_test_filled.xlsx",
+    "drive_id": "1DTFDCzOG0OonpdhBwQcyWvfAIjQMw15E",
+    "sha256": "7a6425e1d8d95c28e791912161f8a140577c885f1dd9cf10d38b9955c766a938",
+    "description": "gemini_api test ratings"
+  }
+]
