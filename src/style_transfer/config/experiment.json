@@ -1,0 +1,45 @@
+{
+  "experiment_name": "Preserving Event Meaning in English Text Style Transfer",
+  "prompt_version": "v2",
+  "random_seed": 5400,
+  "pilot_source_id": "C38",
+  "styles": [
+    "plain",
+    "professional"
+  ],
+  "strategies": {
+    "A": "Direct rewriting: passage + target style -> rewrite (1 submission).",
+    "B": "Ordinary fact planning: passage -> prose fact list; passage + fact list + style -> rewrite (2 submissions).",
+    "C": "Structured event planning: passage -> JSON event record; passage + JSON + style -> rewrite (2 submissions). Invalid JSON -> documented fallback to the strategy-A prompt."
+  },
+  "plan_length_instruction_words": 120,
+  "plan_length_note": "Approximate instruction given to the model for both B and C plans. The Gemini website exposes no enforceable output-token limit, so plan length is requested, not controlled; observed plan lengths are reported by the diagnostics.",
+  "retry_rule": {
+    "max_attempts_per_stage": 2,
+    "retry_on_status": [
+      "empty",
+      "refusal",
+      "truncated",
+      "interface_error"
+    ],
+    "never_retry_on_status": [
+      "invalid_plan"
+    ],
+    "description": "A stage is resubmitted (same prompt, fresh chat) only after a collection failure: empty response, refusal, visibly truncated response, or interface error. At most 2 attempts per stage; after 2 failures the task is recorded as a collection failure. Content quality is never a reason to retry. An invalid strategy-C plan is not retried: it triggers the fallback rewrite. Every attempt is kept."
+  },
+  "plan_validation": {
+    "accepted_json_locations": [
+      "whole_response",
+      "code_fence",
+      "single_object_embedded_in_text"
+    ],
+    "note": "Formatting cleanup only: the JSON object is located inside markdown code fences or surrounding prose. The JSON text itself is never edited. A strict sensitivity analysis (whole-response JSON only) can be recomputed from the preserved raw responses."
+  },
+  "diagnostics": {
+    "tfidf_reference_collection": "the 80 source passages in data/sources/inputs_80.jsonl (fixed before any evaluation)",
+    "tfidf_ngram_range": [
+      1,
+      2
+    ]
+  }
+}

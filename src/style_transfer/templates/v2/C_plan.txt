@@ -1,0 +1,28 @@
+Extract a structured event record from the passage below as JSON.
+
+Create one entry in "events" for each event or state the passage describes, including events that are only requested, intended, possible, conditional, or negated. Copy wording from the passage where possible. Use null for any field the passage does not state. Include only what the passage states.
+
+Fields for each event:
+- "id": "e1", "e2", and so on
+- "action": the event or state
+- "actor": who or what performs it or is in the state
+- "affected_entity": who or what is acted on
+- "recipient": who receives something, if anyone
+- "negation": the negation word or phrase
+- "modality": obligation, permission, possibility, ability, prediction, intention, request, or condition, with the wording that expresses it
+- "time": when, how often, or how long
+- "quantity": numbers and amounts
+- "location": place, source, or destination
+- "condition": a condition the event depends on
+- "factuality": one of "completed", "ongoing", "habitual", "planned", "requested", "possible", "conditional", "hypothetical", "general", "unspecified"
+- "notes": other stated meaning, such as scope, comparison, purpose, or manner
+
+Use "relations" to link events, for example condition, purpose, cause, sequence, contrast, or a requested action. Write each relation as an object with exactly these keys: "from" (an event id), "to" (an event id), "type", and "description". Use an empty list if there are no links.
+
+Keep the record concise: about {{plan_words}} words or fewer of field content.
+Return only valid JSON in this shape, with no commentary:
+{"events": [{"id": "e1", "action": null, "actor": null, "affected_entity": null, "recipient": null, "negation": null, "modality": null, "time": null, "quantity": null, "location": null, "condition": null, "factuality": null, "notes": null}], "relations": [{"from": "e1", "to": "e2", "type": null, "description": null}]}
+Do not use web search or other tools.
+
+Passage:
+{{passage}}

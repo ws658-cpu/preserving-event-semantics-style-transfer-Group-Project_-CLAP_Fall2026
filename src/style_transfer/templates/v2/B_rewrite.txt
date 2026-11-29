@@ -1,0 +1,15 @@
+Rewrite the passage below in {{style_name}}.
+
+{{style_definition}}
+
+{{preservation_rule}}
+
+A list of the passage's essential facts is provided to help you preserve its meaning. If the list and the passage differ, follow the passage.
+
+{{output_rule}}
+
+Passage:
+{{passage}}
+
+Essential facts:
+{{plan}}
