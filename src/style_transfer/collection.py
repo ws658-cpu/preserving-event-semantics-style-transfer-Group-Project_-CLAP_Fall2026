@@ -828,5 +828,6 @@ def run_with_backend(
         sent += 1
         if sent % 10 == 0:
             run.log_summary()
-    run.log_summary()
+    if sent % 10 != 0 or sent == 0:
+        run.log_summary()
     return run.summary()
