@@ -17,10 +17,12 @@ from style_transfer.responses import classify_response, extract_rewrite
     ],
 )
 def test_classify_response(raw, status):
+    """Classify response."""
     assert classify_response(raw) == status
 
 
 def test_long_text_starting_like_a_refusal_is_not_a_refusal():
+    """Long text starting like a refusal is not a refusal."""
     assert classify_response("I'm sorry " + "word " * 100) == "ok"
 
 
@@ -37,12 +39,14 @@ def test_long_text_starting_like_a_refusal_is_not_a_refusal():
     ],
 )
 def test_extract_rewrite_removes_only_wrappers(raw, expected, step):
+    """Extract rewrite removes only wrappers."""
     text, steps, flags = extract_rewrite(raw)
     assert text == expected
     assert (step in steps) if step else steps == []
 
 
 def test_words_inside_the_rewrite_are_never_changed():
+    """Words inside the rewrite are never changed."""
     raw = 'She said "no" twice.'
     assert extract_rewrite(raw)[0] == raw
 
@@ -57,4 +61,5 @@ def test_words_inside_the_rewrite_are_never_changed():
     ],
 )
 def test_responses_needing_a_look_are_flagged(raw, flag):
+    """Responses needing a look are flagged."""
     assert flag in extract_rewrite(raw)[2]

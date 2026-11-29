@@ -42,10 +42,12 @@ def diagnostician():
     ],
 )
 def test_extract_numbers(text, values):
+    """Extract numbers."""
     assert extract_numbers(text) == values
 
 
 def test_number_words_and_digits_count_as_the_same_number():
+    """Number words and digits count as the same number."""
     assert compare_numbers("for five years", "for 5 years")["numbers_all_preserved"] is True
     missing = compare_numbers("three notebooks", "notebooks")
     assert missing["numbers_missing"] == "3" and missing["numbers_all_preserved"] is False
@@ -54,6 +56,7 @@ def test_number_words_and_digits_count_as_the_same_number():
 
 
 def test_normalize_text():
+    """Normalize text."""
     assert normalize_text("  It’s FIVE — Done ") == "it's 5 - done"
 
 
@@ -67,10 +70,12 @@ def test_normalize_text():
     ],
 )
 def test_exact_copy_ignores_case_quotes_and_final_punctuation(rewrite, copy):
+    """Exact copy ignores case quotes and final punctuation."""
     assert is_exact_copy("The supplier has shipped the parts.", rewrite) is copy
 
 
 def test_names_found_after_and_at_the_start_of_sentences(diagnostician):
+    """Names found after and at the start of sentences."""
     assert diagnostician.extract_names("Nina thanked Omar.") == ["Nina", "Omar"]
     assert diagnostician.extract_names("Zara thanked Omar.") == ["Omar"]
     assert diagnostician.extract_names("Alice called. Bob left.") == ["Alice"]
@@ -78,6 +83,7 @@ def test_names_found_after_and_at_the_start_of_sentences(diagnostician):
 
 
 def test_role_swap_keeps_every_name_and_is_not_detected(diagnostician):
+    """Role swap keeps every name and is not detected."""
     names = diagnostician.compare_names(
         "Nina borrowed three notebooks from Omar.", "Omar borrowed three notebooks from Nina."
     )
@@ -85,6 +91,7 @@ def test_role_swap_keeps_every_name_and_is_not_detected(diagnostician):
 
 
 def test_missing_and_added_names(diagnostician):
+    """Missing and added names."""
     names = diagnostician.compare_names("Nina thanked Omar.", "Nina thanked Leila.")
     assert names["names_missing"] == "Omar" and names["names_added"] == "Leila"
     assert names["names_preserved_share"] == 0.5
@@ -92,6 +99,7 @@ def test_missing_and_added_names(diagnostician):
 
 
 def test_similarity_measures(diagnostician):
+    """Similarity measures."""
     text = "The editor did not approve the headline."
     assert diagnostician.tfidf_cosine(text, text) == 1.0
     assert diagnostician.tfidf_cosine(text, "Omar borrowed notebooks.") < 0.2
@@ -100,6 +108,7 @@ def test_similarity_measures(diagnostician):
 
 
 def test_incomplete_outputs_get_no_measures(diagnostician):
+    """Incomplete outputs get no measures."""
     row = {
         "original_text": "Text.",
         "extracted_rewrite": None,
@@ -111,6 +120,7 @@ def test_incomplete_outputs_get_no_measures(diagnostician):
 
 
 def test_copy_controls_only_for_collected_passages(diagnostician):
+    """Copy controls only for collected passages."""
     rows = diagnostician.copy_control_rows("test", {"S1"})
     assert [r["output_id"] for r in rows] == [
         "control-test-S1-plain-COPY",
@@ -127,6 +137,7 @@ def scripted(prompt):
 
 
 def test_full_run_summary_and_copy_rates(data_paths, tmp_path):
+    """Full run summary and copy rates."""
     sources = load_sources(data_paths.sources)
     run = CollectionRun("fake", "pilot", sources, runs_dir=tmp_path / "runs")
     run.start_session("fake-model", backend="fake")

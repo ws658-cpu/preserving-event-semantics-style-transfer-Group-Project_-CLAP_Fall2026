@@ -23,6 +23,7 @@ def plan(events=None, relations=None, **extra):
 
 
 def test_complete_plan_is_valid():
+    """Complete plan is valid."""
     check = validate_plan(plan())
     assert check.structure_valid and check.syntax_valid
     assert check.json_location == "whole_response" and check.n_events == 1
@@ -37,6 +38,7 @@ def test_complete_plan_is_valid():
     ],
 )
 def test_json_around_formatting_is_found_and_noted(raw, location):
+    """Json around formatting is found and noted."""
     check = validate_plan(raw)
     assert check.structure_valid and check.json_location == location
     assert check.json_text == plan()
@@ -60,12 +62,14 @@ def test_json_around_formatting_is_found_and_noted(raw, location):
     ],
 )
 def test_unusable_plans_are_invalid(raw, message):
+    """Unusable plans are invalid."""
     check = validate_plan(raw)
     assert not check.structure_valid
     assert any(message in e for e in check.errors)
 
 
 def test_missing_event_key_is_an_error():
+    """Missing event key is an error."""
     incomplete = event()
     del incomplete["modality"]
     check = validate_plan(plan(events=[incomplete]))
@@ -73,6 +77,7 @@ def test_missing_event_key_is_an_error():
 
 
 def test_v1_pilot_relation_keys_are_rejected():
+    """V1 pilot relation keys are rejected."""
     relation = {"source": "e1", "target": "e2", "type": "request"}
     check = validate_plan(plan(events=[event(), event(id="e2")], relations=[relation]))
     assert not check.structure_valid
@@ -80,6 +85,7 @@ def test_v1_pilot_relation_keys_are_rejected():
 
 
 def test_top_level_list_is_invalid():
+    """Top level list is invalid."""
     assert validate_plan("[1, 2]").errors == ["no JSON object found (none)"]
 
 
@@ -95,11 +101,13 @@ def test_top_level_list_is_invalid():
     ],
 )
 def test_oddities_are_warnings_not_errors(raw, warning):
+    """Oddities are warnings not errors."""
     check = validate_plan(raw)
     assert check.structure_valid
     assert any(warning in w for w in check.warnings)
 
 
 def test_result_converts_to_a_dictionary_for_saving():
+    """Result converts to a dictionary for saving."""
     saved = validate_plan(plan()).to_dict()
     assert saved["structure_valid"] is True and saved["n_events"] == 1

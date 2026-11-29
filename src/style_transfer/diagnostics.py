@@ -185,6 +185,7 @@ def _numbers_to_digits(text: str) -> str:
     """
 
     def replace(match: re.Match) -> str:
+        """Turn one matched number word into digits when it is a whole number."""
         value = _token_value(match.group(0))
         return str(int(value)) if value is not None and float(value).is_integer() else match.group(0)
 
