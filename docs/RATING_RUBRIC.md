@@ -46,8 +46,25 @@ rater per model, so no agreement between raters is computed.
    It lists the B and C rewrites you marked `fail`, with the model's plan. For
    each, fill in whether the plan itself was correct, whether the rewrite
    followed it, and where the error came from (see the end of this guide).
-5. **Hand back** the filled rating sheet and the filled plan-review sheet
-   (the `.xlsx` files).
+5. **Check the plan review:**
+
+   ```bash
+   style-transfer check-plan-review --review <your filled plan review>
+   ```
+
+6. **Share the finished ratings.** In `results/ratings/<model key>/test/`,
+   save the filled files as `rating_sheet_<model key>_test_filled.xlsx` and
+   `plan_review_<model key>_test_filled.xlsx`. Upload them, together with
+   `PRIVATE_blind_mapping.csv` (no longer secret once rating is finished), to
+   `ratings/<model key>/test/` in the shared Google Drive folder. Then:
+
+   ```bash
+   style-transfer register-ratings --model-key <your model key> --phase test
+   ```
+
+   and commit the updated `src/style_transfer/config/ratings_registry.json` on
+   a branch with a pull request. After it is merged, `download-ratings` and
+   `analyze` include your model.
 
 ## Meaning errors: 0 = no error, 1 = error
 

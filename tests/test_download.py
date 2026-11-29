@@ -9,6 +9,8 @@ from style_transfer.download import (
     RemoteFile,
     download_files,
     load_run_files,
+    rating_file_names,
+    register_ratings,
     register_runs,
     sha256_file,
 )
@@ -123,3 +125,16 @@ def test_the_registry_lists_the_gemini_runs():
     names = [f.name for f in load_run_files()]
     for phase in ("pilot__v2", "dev__v2", "test__v2"):
         assert all(f"gemini_api/{phase}/{n}" in names for n in RUN_FILE_NAMES)
+
+
+def test_register_ratings_records_the_three_rating_files(tmp_path):
+    folder = tmp_path / "ratings" / "qwen" / "test"
+    folder.mkdir(parents=True)
+    names = rating_file_names("qwen", "test")
+    for name in names:
+        (folder / name).write_text(name, encoding="utf-8")
+    listing = lambda folder_id: [(f"id-{n}", f"ratings/qwen/test/{n}") for n in names]  # noqa: E731
+    entries = register_ratings(tmp_path / "ratings", "qwen", "test", tmp_path / "r.json", listing)
+    assert [e.name for e in entries] == [f"qwen/test/{n}" for n in names]
+    with pytest.raises(ValueError, match="upload it first"):
+        register_ratings(tmp_path / "ratings", "qwen", "test", tmp_path / "r.json", lambda folder_id: [])

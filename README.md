@@ -160,6 +160,19 @@ style-transfer plan-review-sheet --model-key gemini_api --sheet <filled sheet>  
 
 See [docs/RATING_RUBRIC.md](docs/RATING_RUBRIC.md) for the step-by-step guide and the rubric.
 
+### Analysis
+
+Semantic pass and joint success per model, strategy, and style with 95%
+cluster-bootstrap intervals, paired strategy differences, error types, plan
+failures, the plan review, three figures, and a readable report:
+
+```bash
+style-transfer download-ratings              # the finished ratings, from Google Drive
+style-transfer analyze --phase test          # results/analysis/RESULTS.md and figures
+```
+
+See [docs/ANALYSIS.md](docs/ANALYSIS.md) for the definitions and the bootstrap.
+
 ## Development
 
 ```bash

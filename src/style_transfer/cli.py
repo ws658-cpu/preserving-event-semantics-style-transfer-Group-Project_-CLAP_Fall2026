@@ -412,6 +412,99 @@ def cmd_plan_review_sheet(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_check_plan_review(args: argparse.Namespace) -> int:
+    """Check a filled plan-review sheet.
+
+    Args:
+        args: Parsed arguments (``review``).
+
+    Returns:
+        0 if the review is ready, 1 if problems were found.
+    """
+    from .rating import check_plan_review
+
+    problems = check_plan_review(Path(args.review))
+    for problem in problems:
+        logger.error("%s", problem)
+    if problems:
+        return 1
+    logger.info("%s is complete and consistent", args.review)
+    return 0
+
+
+def cmd_register_ratings(args: argparse.Namespace) -> int:
+    """Register one model's finished ratings uploaded to Google Drive.
+
+    Args:
+        args: Parsed arguments (``ratings_dir``, ``model_key``, ``phase``).
+
+    Returns:
+        The exit code.
+    """
+    from .download import register_ratings
+
+    register_ratings(Path(args.ratings_dir), args.model_key, args.phase)
+    return 0
+
+
+def cmd_download_ratings(args: argparse.Namespace) -> int:
+    """Download every registered model's ratings and verify them.
+
+    Args:
+        args: Parsed arguments (``ratings_dir``, ``force``).
+
+    Returns:
+        The exit code.
+    """
+    from .download import RATINGS_REGISTRY, download_files, load_run_files
+
+    download_files(Path(args.ratings_dir), force=args.force, files=load_run_files(RATINGS_REGISTRY))
+    logger.info("ratings ready in %s", args.ratings_dir)
+    return 0
+
+
+def cmd_analyze(args: argparse.Namespace) -> int:
+    """Compute the results from the filled ratings: tables, figures, and a report.
+
+    Args:
+        args: Parsed arguments (``phase``, ``models``, ``ratings_dir``, ``runs_dir``,
+            ``data_dir``, ``out_dir``, ``n_boot``, ``prompt_version``).
+
+    Returns:
+        The exit code.
+
+    Raises:
+        FileNotFoundError: If no filled rating sheet is found.
+    """
+    from .analysis import rated_models, run_analysis
+    from .data import DataPaths, load_sources
+    from .prompts import PromptSet
+
+    ratings_dir = Path(args.ratings_dir)
+    models = args.models or rated_models(ratings_dir, args.phase)
+    if not models:
+        raise FileNotFoundError(
+            f"no filled rating sheets in {ratings_dir}; run `style-transfer download-ratings`"
+        )
+    version = PromptSet(args.prompt_version).version
+    outputs = find_outputs(Path(args.runs_dir), args.phase, version, models)
+    sources = load_sources(DataPaths(Path(args.data_dir)).sources)
+    tables = run_analysis(ratings_dir, outputs, models, args.phase, sources, Path(args.out_dir), args.n_boot)
+    main_table = tables["by_model_strategy"]
+    columns = [
+        "model_key",
+        "strategy",
+        "n",
+        "semantic_pass_rate",
+        "joint_success_rate",
+        "style_mean",
+        "fluency_mean",
+    ]
+    print(main_table[columns].to_string(index=False))
+    logger.info("report: %s", Path(args.out_dir) / "RESULTS.md")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Create the argument parser with the global options and all commands.
 
@@ -567,6 +660,34 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--phase", choices=["pilot", "dev", "test"], default="test")
     p.add_argument("--sheet", required=True, help="the filled rating sheet")
     p.set_defaults(func=cmd_plan_review_sheet)
+
+    p = commands.add_parser("check-plan-review", help="check a filled plan-review sheet")
+    p.add_argument("--review", required=True, help="the filled plan review (.xlsx or .csv)")
+    p.set_defaults(func=cmd_check_plan_review)
+
+    p = commands.add_parser(
+        "register-ratings", help="record a model's finished ratings uploaded to Google Drive"
+    )
+    p.add_argument("--model-key", required=True)
+    p.add_argument("--phase", choices=["pilot", "dev", "test"], default="test")
+    p.add_argument("--ratings-dir", default="results/ratings", help="default: results/ratings")
+    p.set_defaults(func=cmd_register_ratings)
+
+    p = commands.add_parser("download-ratings", help="download the finished ratings from Google Drive")
+    p.add_argument("--ratings-dir", default="results/ratings", help="default: results/ratings")
+    p.add_argument("--force", action="store_true", help="download again even if verified copies exist")
+    p.set_defaults(func=cmd_download_ratings)
+
+    p = commands.add_parser(
+        "analyze", parents=[data_dir, version], help="results, figures, and report from the ratings"
+    )
+    p.add_argument("--phase", choices=["pilot", "dev", "test"], default="test")
+    p.add_argument("--models", nargs="+", help="only these model keys (default: every rated model)")
+    p.add_argument("--ratings-dir", default="results/ratings", help="default: results/ratings")
+    p.add_argument("--runs-dir", default="runs", help="default: runs")
+    p.add_argument("--out-dir", default="results/analysis", help="default: results/analysis")
+    p.add_argument("--n-boot", type=int, default=10000, help="bootstrap samples (default: 10000)")
+    p.set_defaults(func=cmd_analyze)
     return parser
 
 
