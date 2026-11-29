@@ -215,6 +215,56 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0 if summary["complete"] + summary["failed"] == summary["tasks"] else 1
 
 
+def show_result(result, show_plan: bool = False, as_json: bool = False) -> None:
+    """Print a rewrite result for the user.
+
+    Args:
+        result: The ``RewriteResult``.
+        show_plan: Also print the internal plan.
+        as_json: Print every detail as JSON instead.
+    """
+    import json
+
+    if as_json:
+        print(json.dumps(result.to_dict(), indent=2, ensure_ascii=False))
+        return
+    for note in result.notes:
+        logger.warning("%s", note)
+    if show_plan and result.plan:
+        print(f"plan:\n{result.plan}\n")
+    if result.ok:
+        print(result.rewrite)
+    else:
+        logger.error("%s", result.failure)
+
+
+def cmd_rewrite(args: argparse.Namespace) -> int:
+    """Rewrite one passage, or passages typed one after another.
+
+    Args:
+        args: Parsed arguments of the ``rewrite`` command.
+
+    Returns:
+        0 if every rewrite succeeded, 1 otherwise.
+    """
+    from .tool import DEFAULT_STRATEGY, StyleTransferTool
+
+    if args.backend == "hf" and not args.hf_model_id:
+        raise ValueError("--backend hf needs --hf-model-id")
+    tool = StyleTransferTool(make_backend(args), args.strategy or DEFAULT_STRATEGY, args.prompt_version)
+    if args.text:
+        result = tool.rewrite(args.text, args.style)
+        show_result(result, args.show_plan, args.json)
+        return 0 if result.ok else 1
+    print(f"Type a passage and press Enter for a {args.style} rewrite. Press Enter on an empty line to stop.")
+    all_ok = True
+    while text := input("> ").strip():
+        result = tool.rewrite(text, args.style)
+        show_result(result, args.show_plan, args.json)
+        all_ok = all_ok and result.ok
+    return 0 if all_ok else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Create the argument parser with the global options and all commands.
 
@@ -289,21 +339,40 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--runs-dir", default="runs", help="folder holding the runs (default: runs)")
     p.set_defaults(func=cmd_status)
 
-    p = commands.add_parser("run", parents=[data_dir, version], help="collect one phase for one model")
+    model = argparse.ArgumentParser(add_help=False)
+    gemini = model.add_argument_group("Gemini API")
+    gemini.add_argument("--gemini-model", default="gemini-4-hydrogen")
+    gemini.add_argument("--thinking-level", default="low")
+    gemini.add_argument("--max-output-tokens", type=int, default=2048)
+    hf = model.add_argument_group("Hugging Face (Qwen, Llama)")
+    hf.add_argument("--hf-model-id", help="for example Qwen/Qwen2.5-7B-Instruct")
+    hf.add_argument("--revision", help="model commit hash (recommended)")
+    hf.add_argument("--max-new-tokens", type=int, default=1024)
+
+    p = commands.add_parser("run", parents=[data_dir, version, model], help="collect one phase for one model")
     p.add_argument("--backend", choices=["gemini", "hf"], required=True, help="Gemini API or Hugging Face")
     p.add_argument("--phase", choices=["pilot", "dev", "test"], required=True)
     p.add_argument("--model-key", help="name of the run folder (default for Gemini: gemini_api)")
     p.add_argument("--runs-dir", default="runs", help="folder holding the runs (default: runs)")
     p.add_argument("--max-requests", type=int, help="stop after this many prompts")
-    gemini = p.add_argument_group("Gemini API")
-    gemini.add_argument("--gemini-model", default="gemini-4-hydrogen")
-    gemini.add_argument("--thinking-level", default="low")
-    gemini.add_argument("--max-output-tokens", type=int, default=2048)
-    hf = p.add_argument_group("Hugging Face (Qwen, Llama)")
-    hf.add_argument("--hf-model-id", help="for example Qwen/Qwen2.5-7B-Instruct")
-    hf.add_argument("--revision", help="model commit hash (recommended)")
-    hf.add_argument("--max-new-tokens", type=int, default=1024)
     p.set_defaults(func=cmd_run)
+
+    p = commands.add_parser(
+        "rewrite",
+        parents=[version, model],
+        help="THE TOOL: rewrite a passage in plain or professional English",
+    )
+    p.add_argument("--text", help="the passage; leave out to type passages one after another")
+    p.add_argument("--style", choices=["plain", "professional"], required=True)
+    p.add_argument(
+        "--strategy",
+        choices=["A", "B", "C"],
+        help="A direct, B fact list first, C event record first (default)",
+    )
+    p.add_argument("--backend", choices=["gemini", "hf"], default="gemini", help="default: gemini")
+    p.add_argument("--show-plan", action="store_true", help="also print the internal plan")
+    p.add_argument("--json", action="store_true", help="print the full result as JSON")
+    p.set_defaults(func=cmd_rewrite)
     return parser
 
 
