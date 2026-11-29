@@ -22,26 +22,67 @@ rewrite can change the meaning: a dropped "not", a swapped participant, or
 **Research question:** does a structured event plan (C) reduce meaning errors
 compared with direct rewriting (A) and an equally budgeted prose plan (B)?
 
+## Architecture
+
+![Architecture of the package](docs/architecture/architecture.png)
+
+Every step is one `style-transfer` command (`cli.py`), and every module logs
+what it does (`logging_setup.py`).
+
+1. **Data and prompts.** `download.py` fetches the passages, the gold
+   annotations, the collected runs, and the finished ratings from Google Drive
+   and checks each file's SHA-256 fingerprint. `data.py` validates the 80
+   passages and the gold. `prompts.py` fills the frozen v2 templates.
+2. **Generation.** `collection.py` sends every (passage, style, strategy)
+   task to a model through `backends.py` (Gemini API or Hugging Face), saves
+   every response at once, applies the retry and fallback rules, and writes
+   the run folder. `plans.py` checks strategy-C event records; `responses.py`
+   classifies and cleans answers. `tool.py` is the user-facing rewrite tool
+   built from the same parts.
+3. **Evaluation.** `diagnostics.py` computes automatic checks;
+   `rating.py` builds blind rating sheets for the human rater and checks the
+   filled sheets; `analysis.py` computes the results, intervals, and figures.
+
+The diagram source is [docs/architecture/architecture.drawio](docs/architecture/architecture.drawio)
+(open it in draw.io); both files are produced by
+[docs/architecture/make_diagram.py](docs/architecture/make_diagram.py).
+
 ## Installation
 
 ```bash
-git clone <repository URL>
-cd <repository folder>
+git clone https://github.com/ws658-cpu/preserving-event-semantics-style-transfer-Group-Project_-CLAP_Fall2026.git
+cd preserving-event-semantics-style-transfer-Group-Project_-CLAP_Fall2026
 conda env create -f environment.yml
 conda activate style-transfer
 ```
 
-Qwen and Llama runs also need the Hugging Face extras (a GPU is recommended):
+Collecting Qwen or Llama outputs also needs the Hugging Face extras (a GPU is
+recommended): `pip install -e ".[hf]"`.
+
+## Reproducing the results
+
+No API key or GPU is needed: the collected outputs and the ratings are
+downloaded from Google Drive, and every file is checked against its
+fingerprint.
 
 ```bash
-pip install -e ".[hf]"
+style-transfer download-data            # 80 passages + gold annotations
+style-transfer prepare-data             # validate them; export the gold
+style-transfer verify-prompts           # prompts v2 are frozen and unchanged
+style-transfer download-runs            # every collected model run
+style-transfer status --model-key gemini_api --phase test
+style-transfer diagnostics --phase test # automatic checks -> results/diagnostics/
+style-transfer download-ratings         # the finished human ratings
+style-transfer analyze --phase test     # results, figures, report -> results/analysis/RESULTS.md
+pytest                                  # the test suite
 ```
 
 ## Usage
 
 ```bash
-style-transfer --version
-style-transfer --verbose --log-file logs/run.log <command>
+style-transfer --help                   # every command
+style-transfer <command> --help         # its options
+style-transfer --verbose --log-file logs/run.log <command>   # debug messages, saved to a log file
 ```
 
 ### The tool
@@ -173,10 +214,57 @@ style-transfer analyze --phase test          # results/analysis/RESULTS.md and f
 
 See [docs/ANALYSIS.md](docs/ANALYSIS.md) for the definitions and the bootstrap.
 
+## Command reference
+
+| Command | What it does |
+|---|---|
+| `download-data`, `prepare-data` | Get and validate the passages and gold annotations |
+| `show-prompt`, `verify-prompts`, `freeze-prompts`, `check-plan` | Inspect, verify, or freeze the prompts; check a strategy-C plan |
+| `run`, `status` | Collect a phase with a model; show a run's progress |
+| `download-runs`, `register-runs` | Get every collected run; record a newly uploaded one |
+| `rewrite` | The tool: rewrite a passage in plain or professional English |
+| `diagnostics` | Automatic checks of a phase's outputs |
+| `rating-sheet`, `check-ratings`, `plan-review-sheet`, `check-plan-review` | Human rating materials and checks |
+| `download-ratings`, `register-ratings` | Get every finished rating; record a newly uploaded one |
+| `analyze` | Results, figures, and report |
+
+## Repository layout
+
+```
+src/style_transfer/
+  cli.py, logging_setup.py              command line and logging
+  download.py, data.py                  data from Google Drive, validation
+  prompts.py, plans.py, templates/      prompt templates (v1, v2), plan check
+  config/                               experiment settings; registries of runs and ratings on Drive
+  collection.py, backends.py,           collection engine, model connections,
+  responses.py                          response cleanup
+  tool.py                               the rewrite tool
+  diagnostics.py, rating.py,            evaluation
+  analysis.py
+tests/                                  pytest suite (fake models and data; no network needed)
+docs/                                   documentation (data, prompts, collection, models,
+                                        diagnostics, rating rubric, analysis, architecture)
+data/, runs/, results/                  created by the commands; not in the repository
+```
+
+## Documentation
+
+| File | Contents |
+|---|---|
+| [docs/DATA.md](docs/DATA.md) | Passages, challenge pairs, gold annotations |
+| [docs/PROMPTS.md](docs/PROMPTS.md) | Strategies, templates, freezing, plan check |
+| [docs/COLLECTION.md](docs/COLLECTION.md) | Collection rules, run files, every output column |
+| [docs/RUNNING_MODELS.md](docs/RUNNING_MODELS.md) | Gemini key, model settings, Qwen/Llama on Colab, sharing runs |
+| [docs/models/](docs/models/) | Notes on each model's runs |
+| [docs/DIAGNOSTICS.md](docs/DIAGNOSTICS.md) | Automatic measures and their limits |
+| [docs/RATING_RUBRIC.md](docs/RATING_RUBRIC.md) | Rating guide and rubric |
+| [docs/ANALYSIS.md](docs/ANALYSIS.md) | Results, definitions, bootstrap |
+
 ## Development
 
 ```bash
-pytest                 # run the test suite
-ruff check .           # lint
-ruff format .          # format
+pip install -e ".[dev]"
+pytest                                   # test suite
+ruff check . && ruff format --check .    # lint (including docstrings) and format
+python docs/architecture/make_diagram.py # redraw the architecture diagram
 ```
