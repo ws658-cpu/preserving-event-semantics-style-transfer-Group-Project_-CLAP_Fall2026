@@ -1,14 +1,50 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
-name = "group-project"
+name = "style-transfer-events"
 version = "0.1.0"
-description = "Preserving Event Semantics in Style Transfer Project"
+description = "Meaning-preserving English text style transfer (plain and professional) with event-planning strategies."
 readme = "README.md"
-requires-python = ">=3.14"
-dependencies = []
+requires-python = ">=3.10"
+authors = [
+    { name = "Bailasan Zaina" },
+    { name = "Christabel Ekeocha" },
+    { name = "Whitney Syriaque" },
+]
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "scikit-learn>=1.3",
+    "matplotlib>=3.7",
+    "openpyxl>=3.1",
+    "gdown>=5.0",
+    "google-genai>=1.0",
+]
+
+[project.optional-dependencies]
+hf = ["transformers>=4.40", "torch>=2.1", "accelerate>=0.30"]
+dev = ["pytest>=7.0", "ruff>=0.5"]
 
 [project.scripts]
-group-project = "group_project:main"
+style-transfer = "style_transfer.cli:main"
 
-[build-system]
-requires = ["uv_build>=0.13.7,<0.14.0"]
-build-backend = "uv_build"
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D100", "D103"]
