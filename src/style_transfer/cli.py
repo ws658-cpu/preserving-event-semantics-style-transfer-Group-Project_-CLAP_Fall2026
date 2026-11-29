@@ -49,6 +49,76 @@ def cmd_prepare_data(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_show_prompt(args: argparse.Namespace) -> int:
+    """Print the exact prompt for a passage, strategy, and stage.
+
+    Args:
+        args: Parsed arguments (``text``, ``strategy``, ``stage``, ``style``,
+            ``plan_file``, ``prompt_version``).
+
+    Returns:
+        The exit code.
+    """
+    from .prompts import PromptSet
+
+    plan = Path(args.plan_file).read_text(encoding="utf-8") if args.plan_file else None
+    prompts = PromptSet(args.prompt_version)
+    print(prompts.render(args.strategy, args.stage, args.text, args.style, plan), end="")
+    return 0
+
+
+def cmd_verify_prompts(args: argparse.Namespace) -> int:
+    """Check that a prompt version is frozen and unchanged.
+
+    Args:
+        args: Parsed arguments (``prompt_version``).
+
+    Returns:
+        The exit code.
+    """
+    from .prompts import PromptSet
+
+    PromptSet(args.prompt_version).verify_frozen()
+    return 0
+
+
+def cmd_freeze_prompts(args: argparse.Namespace) -> int:
+    """Freeze a prompt version.
+
+    Args:
+        args: Parsed arguments (``prompt_version``, ``note``).
+
+    Returns:
+        The exit code.
+    """
+    from .prompts import freeze_version
+
+    logger.info("freeze record: %s", freeze_version(args.prompt_version, args.note))
+    return 0
+
+
+def cmd_check_plan(args: argparse.Namespace) -> int:
+    """Check a saved strategy-C plan response and report the result.
+
+    Args:
+        args: Parsed arguments (``file``).
+
+    Returns:
+        0 if the plan is usable, 1 if it would trigger the fallback.
+    """
+    from .plans import validate_plan
+
+    check = validate_plan(Path(args.file).read_text(encoding="utf-8"))
+    logger.info(
+        "valid: %s (JSON found in %s, %d events)", check.structure_valid, check.json_location, check.n_events
+    )
+    for error in check.errors:
+        logger.error("%s", error)
+    for warning in check.warnings:
+        logger.warning("%s", warning)
+    return 0 if check.structure_valid else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Create the argument parser with the global options and all commands.
 
@@ -77,6 +147,31 @@ def build_parser() -> argparse.ArgumentParser:
         "prepare-data", parents=[data_dir], help="validate the data and export the gold annotations"
     )
     p.set_defaults(func=cmd_prepare_data)
+
+    version = argparse.ArgumentParser(add_help=False)
+    version.add_argument("--prompt-version", help="prompt version (default: the active one, v2)")
+
+    p = commands.add_parser("show-prompt", parents=[version], help="print the exact prompt for a passage")
+    p.add_argument("--text", required=True, help="the passage")
+    p.add_argument("--strategy", choices=["A", "B", "C"], required=True)
+    p.add_argument("--stage", choices=["plan", "rewrite", "fallback_rewrite"], default="rewrite")
+    p.add_argument("--style", choices=["plain", "professional"], help="target style (rewrite stages)")
+    p.add_argument("--plan-file", help="file holding the plan (B and C rewrite stages)")
+    p.set_defaults(func=cmd_show_prompt)
+
+    p = commands.add_parser(
+        "verify-prompts", parents=[version], help="check that a prompt version is frozen and unchanged"
+    )
+    p.set_defaults(func=cmd_verify_prompts)
+
+    p = commands.add_parser("freeze-prompts", help="freeze a prompt version before a test run")
+    p.add_argument("--prompt-version", required=True)
+    p.add_argument("--note", default="", help="why and when the version was frozen")
+    p.set_defaults(func=cmd_freeze_prompts)
+
+    p = commands.add_parser("check-plan", help="check a saved strategy-C plan response")
+    p.add_argument("--file", required=True, help="text file with the model's full plan response")
+    p.set_defaults(func=cmd_check_plan)
     return parser
 
 

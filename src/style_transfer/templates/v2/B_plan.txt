@@ -1,0 +1,9 @@
+List the essential facts stated in the passage below. Write them as short sentences in ordinary prose.
+
+Cover every event: what happens, who does it, to whom or what, and for whom. Also cover any negation, any modal meaning (such as must, may, might, will, should, can, a request, or an intention), times, quantities, conditions, places, and any other stated detail. Include only what the passage states. Do not add explanations, and do not rewrite the passage.
+
+Use about {{plan_words}} words or fewer.
+Return only the fact list. Do not use web search or other tools.
+
+Passage:
+{{passage}}

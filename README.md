@@ -65,6 +65,21 @@ gold sentence texts, splits, and families match the inputs
 See [docs/DATA.md](docs/DATA.md) for where the passages come from, the
 challenge pairs, and the gold annotation fields.
 
+### Prompts
+
+Every model receives the same prompt templates (version v2, frozen before the
+test run):
+
+```bash
+style-transfer show-prompt --strategy C --stage plan --text "Omar mustn't send Nina the report before Friday."
+style-transfer show-prompt --strategy B --style plain --text "..." --plan-file facts.txt
+style-transfer verify-prompts          # v2 is frozen and unchanged
+style-transfer check-plan --file plan_response.txt   # is a strategy-C plan usable?
+```
+
+See [docs/PROMPTS.md](docs/PROMPTS.md) for the strategies, the templates, the
+v1 to v2 change, freezing, and the plan check.
+
 ## Development
 
 ```bash

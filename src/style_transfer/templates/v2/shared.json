@@ -1,0 +1,12 @@
+{
+  "style_names": {
+    "plain": "plain English",
+    "professional": "professional English"
+  },
+  "style_definitions": {
+    "plain": "Plain English uses familiar everyday words, direct phrasing, and as little jargon as possible.",
+    "professional": "Professional English uses complete sentences, standard workplace vocabulary, a neutral tone, and no slang."
+  },
+  "preservation_rule": "Keep the meaning exactly the same. Keep every event and who does what to whom. Keep any negation and any modal meaning (such as must, may, might, will, should, or can), and keep whether something is requested, intended, possible, or completed. Keep all names, times, quantities, and other stated details. Do not add information, explanations, or opinions.",
+  "output_rule": "Return only the rewritten passage. Do not include a title, an explanation, alternatives, or quotation marks. Do not use web search or other tools."
+}

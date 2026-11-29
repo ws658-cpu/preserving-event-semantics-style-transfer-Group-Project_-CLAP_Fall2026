@@ -1,0 +1,10 @@
+Rewrite the passage below in {{style_name}}.
+
+{{style_definition}}
+
+{{preservation_rule}}
+
+{{output_rule}}
+
+Passage:
+{{passage}}

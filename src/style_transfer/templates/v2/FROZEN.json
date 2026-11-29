@@ -1,0 +1,63 @@
+{
+  "prompt_version": "v2",
+  "frozen_at_utc": "2026-11-22T22:48:18+00:00",
+  "note": "Frozen 2026-11-22 after the Gemini API development run (120/120 complete, 0 plan failures). Collector chose to run the test set before human development ratings; the proposal's >90% ceiling review and any source replacement were deferred to the group.",
+  "file_sha256": {
+    "A_rewrite.txt": "02c7d8e1dd55034ed98c0323b7b0db07de441419ad9afeb73accb2c0b3ce8f22",
+    "B_plan.txt": "6ede5bbdf723226844c4d41bc5f27cfb73c16466118c0a779bec1360073ac75d",
+    "B_rewrite.txt": "91bbc57af6d6f3f131113b1d93ab2553a115d7955d0aa1b45cc7952c1dc7b78a",
+    "C_plan.txt": "14fd43d0a55760d4c48f293e14f5324bbeea23267a0e39ec24fa4a74dc7e09e8",
+    "C_rewrite.txt": "174bdcddfa172ae20351ecface05ea3cb8f9cb1ad68d6c847d5e55d53d6c0c16",
+    "shared.json": "d200dcbfa68865e7c82f32e62a6d770360f76a9ba7481064c12cf7e548bfc1c5",
+    "config/experiment.json": "9c2a5dcfa2358f91fe7d0dfdbc72fac66296f6afc32e02405864bd1156e7813c",
+    "docs/GEMINI_WEBSITE_PROTOCOL.md": "be2208c0a587c2cfb2e77f545ac8a219f412ceecdd3558513a7cf3515bb18b6c",
+    "docs/GEMINI_API_PROTOCOL.md": "f1b4061676a1fd2669555773d30f61dba6bbf2661a4e706e1a393a1ce9a55bcd",
+    "config/models/gemini_api.json": "f0ed9e97f47ab45111e16b4b33bfa3bb9900989cc177126af1aa97713cf03aea",
+    "config/models/gemini_web.json": "72deadb3746bc6abbd12d4fb3c994f82eaa579e5822b961819f9095042db8dbb"
+  },
+  "config_snapshot": {
+    "experiment_name": "Preserving Event Meaning in English Text Style Transfer",
+    "prompt_version": "v2",
+    "random_seed": 5400,
+    "pilot_source_id": "C38",
+    "styles": [
+      "plain",
+      "professional"
+    ],
+    "strategies": {
+      "A": "Direct rewriting: passage + target style -> rewrite (1 submission).",
+      "B": "Ordinary fact planning: passage -> prose fact list; passage + fact list + style -> rewrite (2 submissions).",
+      "C": "Structured event planning: passage -> JSON event record; passage + JSON + style -> rewrite (2 submissions). Invalid JSON -> documented fallback to the strategy-A prompt."
+    },
+    "plan_length_instruction_words": 120,
+    "plan_length_note": "Approximate instruction given to the model for both B and C plans. The Gemini website exposes no enforceable output-token limit, so plan length is requested, not controlled; observed plan lengths are reported by the diagnostics.",
+    "retry_rule": {
+      "max_attempts_per_stage": 2,
+      "retry_on_status": [
+        "empty",
+        "refusal",
+        "truncated",
+        "interface_error"
+      ],
+      "never_retry_on_status": [
+        "invalid_plan"
+      ],
+      "description": "A stage is resubmitted (same prompt, fresh chat) only after a collection failure: empty response, refusal, visibly truncated response, or interface error. At most 2 attempts per stage; after 2 failures the task is recorded as a collection failure. Content quality is never a reason to retry. An invalid strategy-C plan is not retried: it triggers the fallback rewrite. Every attempt is kept."
+    },
+    "plan_validation": {
+      "accepted_json_locations": [
+        "whole_response",
+        "code_fence",
+        "single_object_embedded_in_text"
+      ],
+      "note": "Formatting cleanup only: the JSON object is located inside markdown code fences or surrounding prose. The JSON text itself is never edited. A strict sensitivity analysis (whole-response JSON only) can be recomputed from the preserved raw responses."
+    },
+    "diagnostics": {
+      "tfidf_reference_collection": "the 80 source passages in data/sources/inputs_80.jsonl (fixed before any evaluation)",
+      "tfidf_ngram_range": [
+        1,
+        2
+      ]
+    }
+  }
+}
