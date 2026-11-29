@@ -24,7 +24,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-hf = ["transformers>=4.40", "torch>=2.1", "accelerate>=0.30"]
+hf = ["transformers>=4.56", "torch>=2.1", "accelerate>=0.30"]
 dev = ["pytest>=7.0", "ruff>=0.5"]
 
 [project.scripts]

@@ -15,7 +15,7 @@ from .logging_setup import configure_logging
 logger = logging.getLogger(__name__)
 
 
-def cmd_download_data(args: argparse.Namespace) -> int:
+def cmd_download_files(args: argparse.Namespace) -> int:
     """Download the data files from Google Drive and verify them.
 
     Args:
@@ -25,11 +25,42 @@ def cmd_download_data(args: argparse.Namespace) -> int:
         The exit code.
     """
     from .data import DataPaths
-    from .download import download_data
+    from .download import download_files
 
     paths = DataPaths(Path(args.data_dir))
-    download_data(paths.raw_dir, force=args.force)
+    download_files(paths.raw_dir, force=args.force)
     logger.info("data ready in %s", paths.raw_dir)
+    return 0
+
+
+def cmd_download_runs(args: argparse.Namespace) -> int:
+    """Download the collected model runs from Google Drive and verify them.
+
+    Args:
+        args: Parsed arguments (``runs_dir``, ``force``).
+
+    Returns:
+        The exit code.
+    """
+    from .download import download_files, load_run_files
+
+    download_files(Path(args.runs_dir), force=args.force, files=load_run_files())
+    logger.info("runs ready in %s", args.runs_dir)
+    return 0
+
+
+def cmd_register_runs(args: argparse.Namespace) -> int:
+    """Register one model's uploaded runs so that ``download-runs`` can fetch them.
+
+    Args:
+        args: Parsed arguments (``runs_dir``, ``model_key``).
+
+    Returns:
+        The exit code.
+    """
+    from .download import register_runs
+
+    register_runs(Path(args.runs_dir), args.model_key)
     return 0
 
 
@@ -138,6 +169,52 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def make_backend(args: argparse.Namespace):
+    """Create the model connection chosen on the command line.
+
+    Args:
+        args: Parsed arguments of the ``run`` command.
+
+    Returns:
+        The connection.
+    """
+    if args.backend == "gemini":
+        from .backends import GeminiAPIBackend
+
+        return GeminiAPIBackend(
+            model=args.gemini_model,
+            thinking_level=args.thinking_level,
+            max_output_tokens=args.max_output_tokens,
+        )
+    from .backends import HFChatBackend
+
+    return HFChatBackend(args.hf_model_id, revision=args.revision, max_new_tokens=args.max_new_tokens)
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    """Collect one phase for one model.
+
+    Args:
+        args: Parsed arguments of the ``run`` command.
+
+    Returns:
+        0 when every task is finished, 1 when tasks remain (for example after a pause).
+    """
+    from .collection import CollectionRun, run_with_backend
+    from .data import DataPaths, load_sources
+
+    if args.backend == "hf" and not (args.hf_model_id and args.model_key):
+        raise ValueError("--backend hf needs --hf-model-id and --model-key")
+    model_key = args.model_key or "gemini_api"
+    sources = load_sources(DataPaths(Path(args.data_dir)).sources)
+    run = CollectionRun(model_key, args.phase, sources, Path(args.runs_dir), args.prompt_version)
+    backend = make_backend(args)
+    run.start_session(backend.model_label, backend=backend.name, **backend.settings())
+    logger.info("collecting %s with %s", run.dir, backend.model_label)
+    summary = run_with_backend(run, backend, backend.name, max_requests=args.max_requests)
+    return 0 if summary["complete"] + summary["failed"] == summary["tasks"] else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Create the argument parser with the global options and all commands.
 
@@ -160,7 +237,19 @@ def build_parser() -> argparse.ArgumentParser:
         "download-data", parents=[data_dir], help="download the data from Google Drive and verify it"
     )
     p.add_argument("--force", action="store_true", help="download again even if verified copies exist")
-    p.set_defaults(func=cmd_download_data)
+    p.set_defaults(func=cmd_download_files)
+
+    p = commands.add_parser("download-runs", help="download the collected model runs from Google Drive")
+    p.add_argument("--runs-dir", default="runs", help="folder holding the runs (default: runs)")
+    p.add_argument("--force", action="store_true", help="download again even if verified copies exist")
+    p.set_defaults(func=cmd_download_runs)
+
+    p = commands.add_parser(
+        "register-runs", help="record a model's runs uploaded to Google Drive so others can download them"
+    )
+    p.add_argument("--model-key", required=True, help="the model whose runs were uploaded")
+    p.add_argument("--runs-dir", default="runs", help="folder holding the runs (default: runs)")
+    p.set_defaults(func=cmd_register_runs)
 
     p = commands.add_parser(
         "prepare-data", parents=[data_dir], help="validate the data and export the gold annotations"
@@ -199,6 +288,22 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--phase", choices=["pilot", "dev", "test"], required=True)
     p.add_argument("--runs-dir", default="runs", help="folder holding the runs (default: runs)")
     p.set_defaults(func=cmd_status)
+
+    p = commands.add_parser("run", parents=[data_dir, version], help="collect one phase for one model")
+    p.add_argument("--backend", choices=["gemini", "hf"], required=True, help="Gemini API or Hugging Face")
+    p.add_argument("--phase", choices=["pilot", "dev", "test"], required=True)
+    p.add_argument("--model-key", help="name of the run folder (default for Gemini: gemini_api)")
+    p.add_argument("--runs-dir", default="runs", help="folder holding the runs (default: runs)")
+    p.add_argument("--max-requests", type=int, help="stop after this many prompts")
+    gemini = p.add_argument_group("Gemini API")
+    gemini.add_argument("--gemini-model", default="gemini-4-hydrogen")
+    gemini.add_argument("--thinking-level", default="low")
+    gemini.add_argument("--max-output-tokens", type=int, default=2048)
+    hf = p.add_argument_group("Hugging Face (Qwen, Llama)")
+    hf.add_argument("--hf-model-id", help="for example Qwen/Qwen2.5-7B-Instruct")
+    hf.add_argument("--revision", help="model commit hash (recommended)")
+    hf.add_argument("--max-new-tokens", type=int, default=1024)
+    p.set_defaults(func=cmd_run)
     return parser
 
 

@@ -89,11 +89,18 @@ unusable strategy-C plans fall back to direct rewriting, and a stopped run
 resumes where it ended.
 
 ```bash
-style-transfer status --model-key gemini_api --phase test   # progress of a run
+style-transfer download-runs                                  # the collected runs, from Google Drive
+style-transfer status --model-key gemini_api --phase test     # progress of a run
+
+style-transfer run --backend gemini --phase pilot             # collect with Gemini (needs an API key)
+style-transfer run --backend hf --phase pilot \
+    --hf-model-id Qwen/Qwen2.5-7B-Instruct --model-key qwen2.5-7b-instruct   # Qwen or Llama
 ```
 
 See [docs/COLLECTION.md](docs/COLLECTION.md) for the rules, the files in a run
-folder, and every column of `outputs.csv`.
+folder, and every column of `outputs.csv`, and
+[docs/RUNNING_MODELS.md](docs/RUNNING_MODELS.md) for the Gemini key, the model
+settings, running Qwen or Llama on Colab, and sharing finished runs.
 
 ## Development
 
