@@ -87,3 +87,8 @@ def test_cli_status_reports_a_run(data_paths, tmp_path):
 def test_cli_run_with_hugging_face_needs_a_model(data_paths, tmp_path):
     args = ["run", "--backend", "hf", "--phase", "pilot", "--data-dir", str(data_paths.root)]
     assert main([*args, "--runs-dir", str(tmp_path)]) == 1
+
+
+def test_cli_diagnostics_needs_collected_runs(data_paths, tmp_path):
+    args = ["diagnostics", "--phase", "test", "--data-dir", str(data_paths.root), "--runs-dir", str(tmp_path)]
+    assert main(args) == 1
