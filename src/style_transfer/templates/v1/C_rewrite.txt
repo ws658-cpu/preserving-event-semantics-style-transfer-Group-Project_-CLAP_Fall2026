@@ -1,0 +1,15 @@
+Rewrite the passage below in {{style_name}}.
+
+{{style_definition}}
+
+{{preservation_rule}}
+
+A structured event record (JSON) for the passage is provided to help you preserve its meaning. If the record and the passage differ, follow the passage.
+
+{{output_rule}}
+
+Passage:
+{{passage}}
+
+Event record:
+{{plan}}
