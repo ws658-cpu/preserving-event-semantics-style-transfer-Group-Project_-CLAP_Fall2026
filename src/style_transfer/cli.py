@@ -328,6 +328,90 @@ def cmd_diagnostics(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_rating_sheet(args: argparse.Namespace) -> int:
+    """Build the blind rating sheet, the private mapping, and the gold reference for one model.
+
+    Args:
+        args: Parsed arguments (``model_key``, ``phase``, ``rater``, ``runs_dir``,
+            ``data_dir``, ``out_dir``, ``overwrite``, ``prompt_version``).
+
+    Returns:
+        The exit code.
+
+    Raises:
+        FileExistsError: If a sheet already exists and ``--overwrite`` is not given.
+    """
+    from .data import DataPaths, load_gold
+    from .prompts import PromptSet
+    from .rating import build_rating_sheet, export_gold_reference, read_table
+
+    version = PromptSet(args.prompt_version).version
+    outputs = find_outputs(Path(args.runs_dir), args.phase, version, [args.model_key])[0]
+    out_dir = Path(args.out_dir) / args.model_key / args.phase
+    existing = out_dir / f"rating_sheet_{args.model_key}_{args.phase}.xlsx"
+    if existing.exists() and not args.overwrite:
+        raise FileExistsError(f"{existing} already exists; use --overwrite only if it holds no ratings")
+    paths = build_rating_sheet(outputs, out_dir, args.rater)
+    gold = load_gold(DataPaths(Path(args.data_dir)).gold_csv)
+    sentence_ids = {r["sentence_id"] for r in read_table(outputs)}
+    reference = export_gold_reference(gold, out_dir, sentence_ids)
+    logger.info("rate: %s (or %s)", paths["xlsx"], paths["csv"])
+    logger.info("gold meaning records: %s; rubric: docs/RATING_RUBRIC.md", reference)
+    logger.info("do not open %s while rating", paths["mapping"])
+    return 0
+
+
+def cmd_check_ratings(args: argparse.Namespace) -> int:
+    """Check that a filled rating sheet is complete and valid.
+
+    Args:
+        args: Parsed arguments (``sheet``, ``mapping``).
+
+    Returns:
+        0 if the sheet is ready, 1 if problems were found.
+    """
+    from .rating import check_rating_sheet
+
+    mapping = Path(args.mapping) if args.mapping else Path(args.sheet).with_name("PRIVATE_blind_mapping.csv")
+    problems = check_rating_sheet(Path(args.sheet), mapping if mapping.exists() else None)
+    for problem in problems[:50]:
+        logger.error("%s", problem)
+    if len(problems) > 50:
+        logger.error("... and %d more problems", len(problems) - 50)
+    if problems:
+        return 1
+    logger.info("%s is complete and valid", args.sheet)
+    return 0
+
+
+def cmd_plan_review_sheet(args: argparse.Namespace) -> int:
+    """Build the plan-review sheet from a filled rating sheet.
+
+    Args:
+        args: Parsed arguments (``model_key``, ``phase``, ``sheet``, ``runs_dir``,
+            ``out_dir``, ``prompt_version``).
+
+    Returns:
+        The exit code.
+
+    Raises:
+        ValueError: If the rating sheet is not complete.
+    """
+    from .prompts import PromptSet
+    from .rating import build_plan_review_sheet, check_rating_sheet
+
+    version = PromptSet(args.prompt_version).version
+    outputs = find_outputs(Path(args.runs_dir), args.phase, version, [args.model_key])[0]
+    folder = Path(args.out_dir) / args.model_key / args.phase
+    mapping = folder / "PRIVATE_blind_mapping.csv"
+    if check_rating_sheet(Path(args.sheet), mapping):
+        raise ValueError("the rating sheet is not complete yet; run check-ratings first")
+    build_plan_review_sheet(
+        Path(args.sheet), mapping, outputs, folder / f"plan_review_{args.model_key}_{args.phase}.csv"
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Create the argument parser with the global options and all commands.
 
@@ -449,6 +533,40 @@ def build_parser() -> argparse.ArgumentParser:
         help="where to write the tables (default: results/diagnostics)",
     )
     p.set_defaults(func=cmd_diagnostics)
+
+    ratings_dir = argparse.ArgumentParser(add_help=False)
+    ratings_dir.add_argument(
+        "--out-dir", default="results/ratings", help="folder for rating files (default: results/ratings)"
+    )
+    ratings_dir.add_argument("--runs-dir", default="runs", help="folder holding the runs (default: runs)")
+
+    p = commands.add_parser(
+        "rating-sheet",
+        parents=[data_dir, version, ratings_dir],
+        help="build the blind rating sheet for one model",
+    )
+    p.add_argument("--model-key", required=True, help="the model to rate, for example gemini_api")
+    p.add_argument("--phase", choices=["pilot", "dev", "test"], default="test")
+    p.add_argument("--rater", required=True, help="the rater's name or initials")
+    p.add_argument(
+        "--overwrite", action="store_true", help="replace an existing sheet (loses any ratings in it)"
+    )
+    p.set_defaults(func=cmd_rating_sheet)
+
+    p = commands.add_parser("check-ratings", help="check that a filled rating sheet is complete and valid")
+    p.add_argument("--sheet", required=True, help="the filled sheet (.xlsx or .csv)")
+    p.add_argument("--mapping", help="the private mapping (default: the one next to the sheet)")
+    p.set_defaults(func=cmd_check_ratings)
+
+    p = commands.add_parser(
+        "plan-review-sheet",
+        parents=[version, ratings_dir],
+        help="after rating: plans of failed B and C outputs",
+    )
+    p.add_argument("--model-key", required=True)
+    p.add_argument("--phase", choices=["pilot", "dev", "test"], default="test")
+    p.add_argument("--sheet", required=True, help="the filled rating sheet")
+    p.set_defaults(func=cmd_plan_review_sheet)
     return parser
 
 
@@ -470,7 +588,7 @@ def main(argv: list[str] | None = None) -> int:
     logger.debug("running command %s", args.command)
     try:
         return args.func(args)
-    except (FileNotFoundError, ValueError, RuntimeError) as exc:
+    except (FileNotFoundError, FileExistsError, ValueError, RuntimeError) as exc:
         logger.error("%s", exc)
         return 1
 
