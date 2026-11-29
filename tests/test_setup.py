@@ -1,5 +1,6 @@
 """Tests for the package foundation: version, logging, and the CLI entry point."""
 
+import json
 import logging
 
 import pytest
@@ -52,3 +53,25 @@ def test_cli_without_command_prints_help(capsys):
 
 def test_cli_reports_missing_data_as_an_error(tmp_path):
     assert main(["prepare-data", "--data-dir", str(tmp_path)]) == 1
+
+
+def test_cli_show_prompt_prints_the_filled_template(capsys):
+    assert main(["show-prompt", "--strategy", "A", "--style", "plain", "--text", "Ana did not call."]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("Rewrite the passage below in plain English.") and "Ana did not call." in out
+
+
+def test_cli_verify_prompts_accepts_the_frozen_version():
+    assert main(["verify-prompts"]) == 0
+
+
+def test_cli_check_plan_exit_code_follows_validity(tmp_path):
+    keys = ["id", "action", "actor", "affected_entity", "recipient", "negation", "modality", "time"]
+    keys += ["quantity", "location", "condition", "factuality", "notes"]
+    event = dict.fromkeys(keys) | {"id": "e1", "action": "call"}
+    good = tmp_path / "good.txt"
+    good.write_text(json.dumps({"events": [event], "relations": []}), encoding="utf-8")
+    assert main(["check-plan", "--file", str(good)]) == 0
+    bad = tmp_path / "bad.txt"
+    bad.write_text("no plan here", encoding="utf-8")
+    assert main(["check-plan", "--file", str(bad)]) == 1
