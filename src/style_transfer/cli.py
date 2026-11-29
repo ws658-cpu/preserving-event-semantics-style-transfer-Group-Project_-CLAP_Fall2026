@@ -119,6 +119,25 @@ def cmd_check_plan(args: argparse.Namespace) -> int:
     return 0 if check.structure_valid else 1
 
 
+def cmd_status(args: argparse.Namespace) -> int:
+    """Report the progress of a collection run and refresh its tables.
+
+    Args:
+        args: Parsed arguments (``model_key``, ``phase``, ``runs_dir``,
+            ``data_dir``, ``prompt_version``).
+
+    Returns:
+        The exit code.
+    """
+    from .collection import CollectionRun
+    from .data import DataPaths, load_sources
+
+    sources = load_sources(DataPaths(Path(args.data_dir)).sources)
+    run = CollectionRun(args.model_key, args.phase, sources, Path(args.runs_dir), args.prompt_version)
+    run.log_summary()
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Create the argument parser with the global options and all commands.
 
@@ -172,6 +191,14 @@ def build_parser() -> argparse.ArgumentParser:
     p = commands.add_parser("check-plan", help="check a saved strategy-C plan response")
     p.add_argument("--file", required=True, help="text file with the model's full plan response")
     p.set_defaults(func=cmd_check_plan)
+
+    p = commands.add_parser(
+        "status", parents=[data_dir, version], help="show the progress of a run and refresh its tables"
+    )
+    p.add_argument("--model-key", required=True, help="the run's model name, for example gemini_api")
+    p.add_argument("--phase", choices=["pilot", "dev", "test"], required=True)
+    p.add_argument("--runs-dir", default="runs", help="folder holding the runs (default: runs)")
+    p.set_defaults(func=cmd_status)
     return parser
 
 

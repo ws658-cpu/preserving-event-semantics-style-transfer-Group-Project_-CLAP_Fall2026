@@ -80,6 +80,21 @@ style-transfer check-plan --file plan_response.txt   # is a strategy-C plan usab
 See [docs/PROMPTS.md](docs/PROMPTS.md) for the strategies, the templates, the
 v1 to v2 change, freezing, and the plan check.
 
+### Collection runs
+
+Each model's outputs are collected phase by phase (pilot: 6 rewrites, dev:
+120, test: 360) into `runs/<model>/<phase>__<prompt version>/`. Every prompt
+and response is saved the moment it happens, failed calls are retried once,
+unusable strategy-C plans fall back to direct rewriting, and a stopped run
+resumes where it ended.
+
+```bash
+style-transfer status --model-key gemini_api --phase test   # progress of a run
+```
+
+See [docs/COLLECTION.md](docs/COLLECTION.md) for the rules, the files in a run
+folder, and every column of `outputs.csv`.
+
 ## Development
 
 ```bash
