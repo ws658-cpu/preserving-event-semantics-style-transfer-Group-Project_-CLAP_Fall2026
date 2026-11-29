@@ -24,7 +24,10 @@ GOLD_HEADER = [
 
 
 def synthetic_sources() -> list[dict]:
-    """Build 80 input records: 60 CoEdIT (20 dev, 40 test) and 10 test challenge pairs."""
+    """Build 80 input records: 60 CoEdIT (C21-C40 dev, the rest test) and 10 test challenge pairs.
+
+    As in the real data, the pilot passage C38 is a development passage.
+    """
     rows = []
     for i in range(1, 61):
         rows.append(
@@ -32,7 +35,7 @@ def synthetic_sources() -> list[dict]:
                 "source_id": f"C{i:02d}",
                 "source_type": "coedit",
                 "input_text": f"Sentence number {i} was written by Ana.",
-                "proposed_split": "development" if i <= 20 else "test",
+                "proposed_split": "development" if 21 <= i <= 40 else "test",
                 "source_family": f"coedit-{i}",
             }
         )
