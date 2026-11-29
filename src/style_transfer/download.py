@@ -1,19 +1,25 @@
-"""Download the project data from Google Drive and verify its integrity.
+"""Download the project data and collected runs from Google Drive and verify them.
 
-The data files are not stored in the repository. Each file is fetched from the
-shared Google Drive folder by its file ID and checked against a SHA-256
-fingerprint, so every user works with byte-identical data.
+Neither the data files nor the collected model outputs are stored in the
+repository. Each file is fetched from the shared Google Drive folder by its
+file ID and checked against a SHA-256 fingerprint, so every user works with
+byte-identical files.
 """
 
 import hashlib
+import json
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from importlib.resources import files as package_files
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-DRIVE_FOLDER_URL = "https://drive.google.com/drive/folders/18czxn6mX67qf-tmNS1UV3iO47o18Xxpg"
+DRIVE_FOLDER_ID = "18czxn6mX67qf-tmNS1UV3iO47o18Xxpg"
+DRIVE_FOLDER_URL = f"https://drive.google.com/drive/folders/{DRIVE_FOLDER_ID}"
+RUNS_REGISTRY = Path(str(package_files("style_transfer"))) / "config" / "runs_registry.json"
+RUN_FILE_NAMES = ("attempts.jsonl", "sessions.jsonl", "run_manifest.json", "outputs.csv", "attempts.csv")
 
 
 @dataclass(frozen=True)
@@ -21,7 +27,7 @@ class RemoteFile:
     """A data file stored in the shared Google Drive folder.
 
     Attributes:
-        name: File name, used both on Drive and on disk.
+        name: Path of the file relative to the download folder, as on Drive.
         drive_id: Google Drive file ID.
         sha256: Expected SHA-256 fingerprint of the file contents.
         description: What the file contains.
@@ -48,7 +54,38 @@ DATA_FILES = (
     ),
 )
 
+
 Downloader = Callable[[str, Path], None]
+DriveLister = Callable[[str], list[tuple[str, str]]]
+
+
+def load_run_files(registry: Path = RUNS_REGISTRY) -> tuple[RemoteFile, ...]:
+    """Read the registered run files.
+
+    Args:
+        registry: The registry file.
+
+    Returns:
+        One ``RemoteFile`` per registered run file; empty if there is no registry.
+    """
+    if not registry.exists():
+        return ()
+    return tuple(RemoteFile(**entry) for entry in json.loads(registry.read_text(encoding="utf-8")))
+
+
+def gdown_list(folder_id: str) -> list[tuple[str, str]]:
+    """List every file in a public Google Drive folder, including subfolders.
+
+    Args:
+        folder_id: The Drive folder ID.
+
+    Returns:
+        ``(drive_id, path inside the folder)`` for every file.
+    """
+    import gdown
+
+    listing = gdown.download_folder(id=folder_id, skip_download=True, quiet=True)
+    return [(item.id, item.path) for item in listing or []]
 
 
 def sha256_file(path: Path) -> str:
@@ -86,21 +123,21 @@ def gdown_download(drive_id: str, output: Path) -> None:
         )
 
 
-def download_data(
-    raw_dir: Path,
+def download_files(
+    target_dir: Path,
     force: bool = False,
     files: tuple[RemoteFile, ...] = DATA_FILES,
     downloader: Downloader = gdown_download,
 ) -> list[Path]:
-    """Download every data file into ``raw_dir`` and verify its fingerprint.
+    """Download files into ``target_dir`` and verify their fingerprints.
 
     Files that are already present with the right fingerprint are kept, unless
     ``force`` is set.
 
     Args:
-        raw_dir: Folder that receives the files.
+        target_dir: Folder that receives the files (subfolders are created).
         force: Download again even when a verified copy exists.
-        files: The files to fetch.
+        files: The files to fetch (default: the data files).
         downloader: Function that saves one Drive file to a path.
 
     Returns:
@@ -109,10 +146,10 @@ def download_data(
     Raises:
         ValueError: If a downloaded file does not match its fingerprint.
     """
-    raw_dir.mkdir(parents=True, exist_ok=True)
     paths = []
     for remote in files:
-        target = raw_dir / remote.name
+        target = target_dir / remote.name
+        target.parent.mkdir(parents=True, exist_ok=True)
         if target.exists() and not force and sha256_file(target) == remote.sha256:
             logger.info("%s already present and verified", remote.name)
             paths.append(target)
@@ -130,3 +167,55 @@ def download_data(
         logger.info("%s verified", remote.name)
         paths.append(target)
     return paths
+
+
+def register_runs(
+    runs_dir: Path,
+    model_key: str,
+    registry: Path = RUNS_REGISTRY,
+    lister: DriveLister = gdown_list,
+    folder_id: str = DRIVE_FOLDER_ID,
+) -> list[RemoteFile]:
+    """Add one model's uploaded runs to the registry so others can download them.
+
+    Every run folder of the model in ``runs_dir`` must have been uploaded to
+    ``runs/<model_key>/<run folder>/`` in the shared Drive folder. Each file is
+    matched with its Drive ID, fingerprinted from the local copy, and written
+    to the registry; earlier entries for the same model are replaced.
+
+    Args:
+        runs_dir: The local runs folder.
+        model_key: The model whose runs are registered.
+        registry: The registry file.
+        lister: Function that lists the Drive folder.
+        folder_id: The shared Drive folder ID.
+
+    Returns:
+        The registered files.
+
+    Raises:
+        FileNotFoundError: If the model has no local runs.
+        ValueError: If a run file is missing locally or on Drive.
+    """
+    run_dirs = sorted(d for d in (runs_dir / model_key).glob("*__*") if d.is_dir())
+    if not run_dirs:
+        raise FileNotFoundError(f"no run folders found in {runs_dir / model_key}")
+    on_drive = {path: drive_id for drive_id, path in lister(folder_id)}
+    new_entries = []
+    for run_dir in run_dirs:
+        for name in RUN_FILE_NAMES:
+            relative = f"{model_key}/{run_dir.name}/{name}"
+            local = runs_dir / relative
+            if not local.exists():
+                raise ValueError(f"{local} is missing locally")
+            drive_id = on_drive.get(f"runs/{relative}")
+            if drive_id is None:
+                raise ValueError(f"runs/{relative} is not in the shared Drive folder; upload it first")
+            new_entries.append(
+                RemoteFile(relative, drive_id, sha256_file(local), f"{model_key} {run_dir.name}")
+            )
+    kept = [f for f in load_run_files(registry) if not f.name.startswith(f"{model_key}/")]
+    entries = sorted(kept + new_entries, key=lambda f: f.name)
+    registry.write_text(json.dumps([asdict(f) for f in entries], indent=2) + "\n", encoding="utf-8")
+    logger.info("registered %d files for %s in %s", len(new_entries), model_key, registry)
+    return new_entries
