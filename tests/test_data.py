@@ -17,7 +17,8 @@ from style_transfer.data import (
 def test_valid_sources_load_in_order_with_dev_test_split(data_paths):
     sources = load_sources(data_paths.sources)
     assert len(sources) == 80
-    assert sources[0].source_id == "C01" and sources[0].split == "dev"
+    assert sources[0].source_id == "C01" and sources[0].split == "test"
+    assert sources[37].source_id == "C38" and sources[37].split == "dev"
     assert sources[-1].source_id == "P10B" and sources[-1].contrast_type == "negation"
     assert sum(s.split == "dev" for s in sources) == 20
 
@@ -32,7 +33,7 @@ def test_missing_sources_file_tells_the_user_to_download(tmp_path):
     [
         (lambda rows: rows.pop(), "expected 80 unique source IDs"),
         (lambda rows: rows[1].update(source_id="C01"), "expected 80 unique source IDs"),
-        (lambda rows: rows[30].update(proposed_split="development"), "expected 20 dev / 60 test"),
+        (lambda rows: rows[50].update(proposed_split="development"), "expected 20 dev / 60 test"),
         (
             lambda rows: rows[60].update(proposed_split="development"),
             "challenge passages must be in the test set",
@@ -78,7 +79,7 @@ def test_gold_reads_events_and_unstated_fields(data_paths):
         (lambda rows: rows.pop(), "expected 101 events"),
         (lambda rows: rows[1].__setitem__(10, "C01_E01"), "event IDs are not unique"),
         (lambda rows: rows[0].__setitem__(11, "A different sentence."), "sentence text differs"),
-        (lambda rows: rows[0].__setitem__(12, "test"), "split differs"),
+        (lambda rows: rows[0].__setitem__(12, "development"), "split differs"),
         (lambda rows: rows[0].__setitem__(13, "coedit-99"), "source family differs"),
         (lambda rows: rows[0].__setitem__(1, "null"), "no action"),
         (lambda rows: rows.__setitem__(slice(-1, None), []), "sentence IDs differ from the inputs"),

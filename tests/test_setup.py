@@ -75,3 +75,10 @@ def test_cli_check_plan_exit_code_follows_validity(tmp_path):
     bad = tmp_path / "bad.txt"
     bad.write_text("no plan here", encoding="utf-8")
     assert main(["check-plan", "--file", str(bad)]) == 1
+
+
+def test_cli_status_reports_a_run(data_paths, tmp_path):
+    args = ["status", "--model-key", "fake", "--phase", "pilot"]
+    args += ["--data-dir", str(data_paths.root), "--runs-dir", str(tmp_path / "runs")]
+    assert main(args) == 0
+    assert (tmp_path / "runs" / "fake" / "pilot__v2" / "outputs.csv").exists()
