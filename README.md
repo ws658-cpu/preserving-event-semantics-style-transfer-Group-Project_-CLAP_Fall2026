@@ -131,6 +131,19 @@ See [docs/COLLECTION.md](docs/COLLECTION.md) for the rules, the files in a run
 folder, and every column of `outputs.csv`, and
 [docs/RUNNING_MODELS.md](docs/RUNNING_MODELS.md) for the Gemini key, the model
 settings, running Qwen or Llama on Colab, and sharing finished runs.
+Notes on each model's runs are in [docs/models/](docs/models/).
+
+### Diagnostics
+
+Automatic checks of every output: similarity to the source, names and
+numbers kept, unchanged copies, and a copy control (the source itself) for
+comparison. They are warning lights, not measures of meaning.
+
+```bash
+style-transfer diagnostics --phase test     # tables in results/diagnostics/
+```
+
+See [docs/DIAGNOSTICS.md](docs/DIAGNOSTICS.md) for every measure and its limits.
 
 ## Development
 
