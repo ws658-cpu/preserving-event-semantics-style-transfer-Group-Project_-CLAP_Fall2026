@@ -44,6 +44,36 @@ style-transfer --version
 style-transfer --verbose --log-file logs/run.log <command>
 ```
 
+### The tool
+
+Give it a passage and a target style; it returns the rewrite:
+
+```bash
+style-transfer rewrite --text "Omar mustn't send Nina the report before Friday." --style professional
+# Omar must not send the report to Nina before Friday.
+
+style-transfer rewrite --text "u guys cant skip the safety training unless ur manager says ok" --style professional
+# You cannot skip the safety training unless your manager approves.
+
+style-transfer rewrite --text "The lessee shall not sublet the premises without the prior written consent of the lessor." --style plain
+# The tenant must not sublet the property without getting the landlord's written permission first.
+```
+
+| Option | Meaning |
+|---|---|
+| `--style plain` / `--style professional` | Target style (required) |
+| `--strategy C` (default), `B`, or `A` | C: event record first; B: fact list first; A: direct |
+| `--backend gemini` (default) or `hf` | Gemini API (needs a key, see [docs/RUNNING_MODELS.md](docs/RUNNING_MODELS.md)) or a Hugging Face model with `--hf-model-id` |
+| `--show-plan` | Also print the internal plan |
+| `--json` | Print every detail (plan, fallback, each model call) as JSON |
+| no `--text` | Type passages one after another; an empty line stops |
+
+The tool uses the frozen prompts and the experiment's rules: a step that
+fails technically is tried once more, and an unusable event record falls back
+to direct rewriting (the tool says so). It was designed and evaluated for one
+or two sentences; longer passages are rewritten with a note. It never writes
+to the experiment's runs.
+
 ### Data
 
 The data is stored on Google Drive, not in this repository. Two commands fetch
