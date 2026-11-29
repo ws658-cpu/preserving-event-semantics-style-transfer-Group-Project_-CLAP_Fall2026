@@ -48,3 +48,7 @@ def test_cli_version(capsys):
 def test_cli_without_command_prints_help(capsys):
     assert main([]) == 0
     assert "usage: style-transfer" in capsys.readouterr().out
+
+
+def test_cli_reports_missing_data_as_an_error(tmp_path):
+    assert main(["prepare-data", "--data-dir", str(tmp_path)]) == 1
