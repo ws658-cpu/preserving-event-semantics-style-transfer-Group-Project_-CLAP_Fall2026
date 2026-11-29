@@ -145,6 +145,21 @@ style-transfer diagnostics --phase test     # tables in results/diagnostics/
 
 See [docs/DIAGNOSTICS.md](docs/DIAGNOSTICS.md) for every measure and its limits.
 
+### Human ratings
+
+Each member rates the 360 test outputs of their own model on a blind sheet
+(the strategy is hidden): six meaning-error types, an overall meaning
+pass/fail, style (1–3), and fluency (1–3), checked against the gold meaning
+records.
+
+```bash
+style-transfer rating-sheet --model-key gemini_api --phase test --rater <name>   # sheet, gold reference, private mapping
+style-transfer check-ratings --sheet results/ratings/gemini_api/test/rating_sheet_gemini_api_test.xlsx
+style-transfer plan-review-sheet --model-key gemini_api --sheet <filled sheet>     # after rating
+```
+
+See [docs/RATING_RUBRIC.md](docs/RATING_RUBRIC.md) for the step-by-step guide and the rubric.
+
 ## Development
 
 ```bash
