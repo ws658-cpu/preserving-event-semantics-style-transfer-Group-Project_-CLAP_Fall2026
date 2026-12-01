@@ -16,5 +16,23 @@
     "drive_id": "1DTFDCzOG0OonpdhBwQcyWvfAIjQMw15E",
     "sha256": "7a6425e1d8d95c28e791912161f8a140577c885f1dd9cf10d38b9955c766a938",
     "description": "gemini_api test ratings"
+  },
+  {
+    "name": "llama3.1-8b-instruct-colab/test/PRIVATE_blind_mapping.csv",
+    "drive_id": "1tGnL-Q5TtlmAlDB3VbMNpMG-WiC6UFMh",
+    "sha256": "f167fd94f8560f8d100043429e72dceaf6bfcbaf0816b4044b3dca9aa71104bb",
+    "description": "llama3.1-8b-instruct-colab test ratings"
+  },
+  {
+    "name": "llama3.1-8b-instruct-colab/test/plan_review_llama3.1-8b-instruct-colab_test_filled.xlsx",
+    "drive_id": "1G2QxTctXMNqnFdL0yz8ycvLhE3T0SoRF",
+    "sha256": "c8b9938cd9306e761fe54d6a382cf0e94607cd34b7f3b505a534cfc02cf85fda",
+    "description": "llama3.1-8b-instruct-colab test ratings"
+  },
+  {
+    "name": "llama3.1-8b-instruct-colab/test/rating_sheet_llama3.1-8b-instruct-colab_test_filled.xlsx",
+    "drive_id": "1Mgc8zJAPS-2-eAtGFwTDn6McPDpq8TNl",
+    "sha256": "fc3f3a559f4c3fe32056b28513cbf558fb172234844303921c837c799d83d0fd",
+    "description": "llama3.1-8b-instruct-colab test ratings"
   }
 ]
