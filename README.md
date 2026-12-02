@@ -115,6 +115,22 @@ to direct rewriting (the tool says so). It was designed and evaluated for one
 or two sentences; longer passages are rewritten with a note. It never writes
 to the experiment's runs.
 
+### The web app
+
+The same tool in the browser, for demonstrations (Gemini only; the command
+line stays available):
+
+```bash
+pip install -e ".[app]"
+streamlit run app/streamlit_app.py      # opens http://localhost:8501
+```
+
+Type or pick a passage, choose the target style and the strategy, and press
+Rewrite. "How it was made" shows the model's plan, any fallback, and each
+model call. The app uses your saved Gemini key (see
+[docs/RUNNING_MODELS.md](docs/RUNNING_MODELS.md)); a key can also be pasted in
+the sidebar, where it is used only while the page is open and never saved.
+
 ### Data
 
 The data is stored on Google Drive, not in this repository. Two commands fetch
@@ -241,6 +257,7 @@ src/style_transfer/
   tool.py                               the rewrite tool
   diagnostics.py, rating.py,            evaluation
   analysis.py
+app/streamlit_app.py                    the web app (front end for the rewrite tool)
 tests/                                  pytest suite (fake models and data; no network needed)
 docs/                                   documentation (data, prompts, collection, models,
                                         diagnostics, rating rubric, analysis, architecture)
