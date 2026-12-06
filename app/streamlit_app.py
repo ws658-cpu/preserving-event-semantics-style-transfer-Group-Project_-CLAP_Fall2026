@@ -116,4 +116,4 @@ if st.button("Rewrite", type="primary", disabled=not text.strip()):
     except (RuntimeError, ValueError) as exc:
         st.error(str(exc))
     else:
-        show
+        show_result(result)
