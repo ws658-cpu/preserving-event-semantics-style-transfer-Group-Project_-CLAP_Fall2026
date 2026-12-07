@@ -258,6 +258,7 @@ src/style_transfer/
   diagnostics.py, rating.py,            evaluation
   analysis.py
 app/streamlit_app.py                    the web app (front end for the rewrite tool)
+colab/run_qwen_colab.ipynb              the Colab notebook that collected the Qwen runs (with outputs)
 tests/                                  pytest suite (fake models and data; no network needed)
 docs/                                   documentation (data, prompts, collection, models,
                                         diagnostics, rating rubric, analysis, architecture)
