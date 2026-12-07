@@ -34,5 +34,23 @@
     "drive_id": "1Mgc8zJAPS-2-eAtGFwTDn6McPDpq8TNl",
     "sha256": "fc3f3a559f4c3fe32056b28513cbf558fb172234844303921c837c799d83d0fd",
     "description": "llama3.1-8b-instruct-colab test ratings"
+  },
+  {
+    "name": "qwen2.5-7b-instruct/test/PRIVATE_blind_mapping.csv",
+    "drive_id": "13smfm8YAsh1LzEOn3x7INn2Z15uML2wG",
+    "sha256": "2e0da424176b7c433f3aa617a48bd50501e447dde65c81199a44a982eee19e47",
+    "description": "qwen2.5-7b-instruct test ratings"
+  },
+  {
+    "name": "qwen2.5-7b-instruct/test/plan_review_qwen2.5-7b-instruct_test_filled.xlsx",
+    "drive_id": "1PsyeETdtIwX7EOx-npmCU57F3vOxWXkr",
+    "sha256": "b4085a84e82425eee230b8a691f6c16b449e6794b94d0e5ddd743703642c1ba4",
+    "description": "qwen2.5-7b-instruct test ratings"
+  },
+  {
+    "name": "qwen2.5-7b-instruct/test/rating_sheet_qwen2.5-7b-instruct_test_filled.xlsx",
+    "drive_id": "140R8-X4O2I01uZVLoBAdjooTz9ShG46X",
+    "sha256": "22b83040a513ec81fcc8da377fc51525a94264056dadfdffc3caa082cb4ce494",
+    "description": "qwen2.5-7b-instruct test ratings"
   }
 ]
