@@ -38,7 +38,7 @@ what it does (`logging_setup.py`).
    every response at once, applies the retry and fallback rules, and writes
    the run folder. `plans.py` checks strategy-C event records; `responses.py`
    classifies and cleans answers. `tool.py` is the user-facing rewrite tool
-   built from the same parts.
+   built from the same parts; `app/streamlit_app.py` is its web front end.
 3. **Evaluation.** `diagnostics.py` computes automatic checks;
    `rating.py` builds blind rating sheets for the human rater and checks the
    filled sheets; `analysis.py` computes the results, intervals, and figures.
@@ -286,3 +286,19 @@ pytest                                   # test suite
 ruff check . && ruff format --check .    # lint (including docstrings) and format
 python docs/architecture/make_diagram.py # redraw the architecture diagram
 ```
+
+## Use of AI tools
+
+AI assistants were used in two parts of this project:
+
+- **Test sentences.** AI was used to help generate the ten challenge pairs
+  (P01A–P10B) in the test set. The development passages and the other test
+  passages are taken unchanged from the public CoEdIT dataset (see
+  [docs/DATA.md](docs/DATA.md)).
+- **Code development.** AI coding assistants helped write, test, and document
+  the package, the command line, the web app, and the Colab notebook. The code
+  is checked by the pytest suite and by ruff's lint and docstring rules.
+
+The large language models compared in the experiment (Gemini, Qwen, Llama)
+are the subject of the study, not development tools; how each was run is
+described in [docs/models/](docs/models/).

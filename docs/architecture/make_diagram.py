@@ -74,6 +74,7 @@ BOXES = [
         "tool.py",
         "the rewrite tool; reuses\nprompts, plans,\nresponses, backends",
     ),
+    Box("app", COL[0], 375, BOX_W, 70, "streamlit_app.py", "web app in app/;\nGemini only"),
     Box(
         "collection",
         COL[2],
@@ -97,6 +98,7 @@ BOXES = [
 
 # (source, target, polyline in pixels: start, optional bends, end)
 ARROWS = [
+    ("app", "tool", [(COL[0] + 95, 375), (COL[0] + 95, 345)]),
     ("drive", "download", [(COL[0] + 190, 115), (COL[1], 115)]),
     ("download", "data", [(COL[1] + 190, 115), (COL[2], 115)]),
     ("data", "collection", [(COL[2] + 95, 155), (COL[2] + 95, 245)]),
