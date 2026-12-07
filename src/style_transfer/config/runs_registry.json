@@ -178,5 +178,95 @@
     "drive_id": "1X3nis5JnwY-NRsi40s6aDzWas66-xAx1",
     "sha256": "d327518ee34c2d046d87d975402bda4e61531932d33ebb1a1941e24a6178672d",
     "description": "llama3.1-8b-instruct-colab run"
+  },
+  {
+    "name": "qwen2.5-7b-instruct/dev__v2/attempts.csv",
+    "drive_id": "19Fsn-pxvI8E9pZdtiRyK89qLZtaZo8rV",
+    "sha256": "fca8126e9486011e673c284f30a11af40d0dc32bdcc481ddb43d10001e30b703",
+    "description": "qwen2.5-7b-instruct run"
+  },
+  {
+    "name": "qwen2.5-7b-instruct/dev__v2/attempts.jsonl",
+    "drive_id": "1r29HCaCyvf1EITjtHzZ4lw-yZpeTueHU",
+    "sha256": "91b7ae6820d32034ed7ff061f73d8fd865754f0cb4111e7eeb0704167fd6d0ba",
+    "description": "qwen2.5-7b-instruct run"
+  },
+  {
+    "name": "qwen2.5-7b-instruct/dev__v2/outputs.csv",
+    "drive_id": "19HIYnez3i1r3xMVE7lZr3bWYj4sbQhn6",
+    "sha256": "7c4a695ebb6e2f33e692e08b5e48fc62941f6c36b6ff3ea16d9ff1205ce14a14",
+    "description": "qwen2.5-7b-instruct run"
+  },
+  {
+    "name": "qwen2.5-7b-instruct/dev__v2/run_manifest.json",
+    "drive_id": "1wgXh_wOaPL8tfe7TdTTkCinYc2Jznl5p",
+    "sha256": "59e0e183cd0d53b99b2b60750f59d62268ff63e53d0c8ca2521b8d0f9e2fa3ed",
+    "description": "qwen2.5-7b-instruct run"
+  },
+  {
+    "name": "qwen2.5-7b-instruct/dev__v2/sessions.jsonl",
+    "drive_id": "1UEHpsTv-rbFD370MfMDrp71_hCS_Kdah",
+    "sha256": "386ac117b602ef2192058d0d9dc6bab71d78c2b3bc8adc4715f76332cb361c28",
+    "description": "qwen2.5-7b-instruct run"
+  },
+  {
+    "name": "qwen2.5-7b-instruct/pilot__v2/attempts.csv",
+    "drive_id": "1mUszXbuzVtXOUmTH8dE3vVMWJ4cKCaGD",
+    "sha256": "7a02be6bc3b84f2c6e37e7f5e74a746e15c6c6c14be9c53474400a82a61747b4",
+    "description": "qwen2.5-7b-instruct run"
+  },
+  {
+    "name": "qwen2.5-7b-instruct/pilot__v2/attempts.jsonl",
+    "drive_id": "18QQfAC4bviLXT8GlvlYVhAxXA7xvdLg_",
+    "sha256": "225df13aebaf7cb722884f5fbd244c7d4e14825679fa3eb7609aafc096ddac74",
+    "description": "qwen2.5-7b-instruct run"
+  },
+  {
+    "name": "qwen2.5-7b-instruct/pilot__v2/outputs.csv",
+    "drive_id": "1TPfhykeOwCkf21GBoM7Fg8N-75wny9nW",
+    "sha256": "959082613eff5e7910fdf6e9a2ec79e4078ad8e2dfaf3e8773c654b8a08a777e",
+    "description": "qwen2.5-7b-instruct run"
+  },
+  {
+    "name": "qwen2.5-7b-instruct/pilot__v2/run_manifest.json",
+    "drive_id": "1izQ67fzuFgTSY3givrGMdAARdz6VI6ou",
+    "sha256": "823d8629bbd142a87e6b9cfeea097d59ee690c8454ed012ff1db512ff41a1ee3",
+    "description": "qwen2.5-7b-instruct run"
+  },
+  {
+    "name": "qwen2.5-7b-instruct/pilot__v2/sessions.jsonl",
+    "drive_id": "1m2ClJ-Okmw5jNOyMeHof3r-ji8pGosdl",
+    "sha256": "8d63be9ff80084f2c52f4648ca65cba51f5cb81ee1bf26532577bf024543de1e",
+    "description": "qwen2.5-7b-instruct run"
+  },
+  {
+    "name": "qwen2.5-7b-instruct/test__v2/attempts.csv",
+    "drive_id": "12NYfKVGMbavfRLc2UeA-_ITNGVSqYtIC",
+    "sha256": "5b03fa6586d481f0867e30816357da70e3908c5cba8e95673f3c25a18319d1e1",
+    "description": "qwen2.5-7b-instruct run"
+  },
+  {
+    "name": "qwen2.5-7b-instruct/test__v2/attempts.jsonl",
+    "drive_id": "1ziMFATXm9J1xpekE_8-KisA_Z90c4FtK",
+    "sha256": "4cb07e194a1c0b6c72ef4ef3fb459e69e4258884c64bea6f6a1a06696553d886",
+    "description": "qwen2.5-7b-instruct run"
+  },
+  {
+    "name": "qwen2.5-7b-instruct/test__v2/outputs.csv",
+    "drive_id": "1X6hxAINJm87iUed6uS4XvnOF5Xu3p3Oh",
+    "sha256": "0f6298a45a100a846ff13397cf2f903538ab5fbc503b7b29a73c8d328e5795bb",
+    "description": "qwen2.5-7b-instruct run"
+  },
+  {
+    "name": "qwen2.5-7b-instruct/test__v2/run_manifest.json",
+    "drive_id": "17SheYeVgjxF26810D-SEBQuSvJplwdAR",
+    "sha256": "c3cb956992c48677a4655c1ee4bd8bd2d1191f2b141f8ea8f06294e558aab5f1",
+    "description": "qwen2.5-7b-instruct run"
+  },
+  {
+    "name": "qwen2.5-7b-instruct/test__v2/sessions.jsonl",
+    "drive_id": "1DO4yx4nLbnPplAUnJV2JWL3zQGpWAyr3",
+    "sha256": "f911641e12f7f523e8ef9816daff15348ee9728905b5f5eb036142326ac4ef8a",
+    "description": "qwen2.5-7b-instruct run"
   }
 ]
